@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sign Up - MovieSphere</title>
+    <link rel="stylesheet" href="/css/styles.css">
+    <style>
+        .auth-container {
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            background: #0a0e27;
+        }
+
+        .auth-card {
+            background: linear-gradient(145deg, #1a1f3a to #0f1123);
+            border: 1px solid #2d3561;
+            border-radius: 20px;
+            padding: 40px;
+            max-width: 450px;
+            width: 100%;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5);
+        }
+
+        .auth-logo {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .auth-logo h1 {
+            font-size: 32px;
+            font-weight: bold;
+            color: white;
+            margin: 0;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .auth-card h2 {
+            text-align: center;
+            color: white;
+            margin-bottom: 30px;
+            font-size: 24px;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            color: rgba(255, 255, 255, 0.9);
+            margin-bottom: 8px;
+            font-size: 14px;
+        }
+
+        .form-group input {
+            width: 100%;
+            padding: 12px 15px;
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid #2d3561;
+            border-radius: 8px;
+            color: white;
+            font-size: 14px;
+            transition: all 0.3s;
+        }
+
+        .form-group input:focus {
+            outline: none;
+            border-color: #667eea;
+            background: rgba(255, 255, 255, 0.15);
+        }
+
+        .form-group input.valid {
+            border-color: #4ade80;
+        }
+
+        .form-group input.invalid {
+            border-color: #ff4d4d;
+        }
+
+        .form-error {
+            color: #ff4d4d;
+            font-size: 13px;
+            margin-top: 5px;
+            display: none;
+        }
+
+        .form-success {
+            color: #4ade80;
+            font-size: 13px;
+            margin-top: 5px;
+            display: none;
+        }
+
+        .btn-primary {
+            width: 100%;
+            padding: 14px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border: none;
+            border-radius: 25px;
+            color: white;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: transform 0.3s;
+        }
+
+        .btn-primary:hover:not(:disabled) {
+            transform: scale(1.02);
+        }
+
+        .btn-primary:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .auth-link {
+            text-align: center;
+            margin-top: 20px;
+            color: rgba(255, 255, 255, 0.7);
+            font-size: 14px;
+        }
+
+        .auth-link a {
+            color: #667eea;
+            text-decoration: none;
+            font-weight: bold;
+        }
+
+        .auth-link a:hover {
+            text-decoration: underline;
+        }
+
+        .spinner {
+            display: inline-block;
+            width: 14px;
+            height: 14px;
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            border-top-color: white;
+            border-radius: 50%;
+            animation: spin 0.6s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+    <div class="auth-container">
+        <div class="auth-card">
+            <div class="auth-logo">
+                <h1>✦ MOVIESPHERE</h1>
+            </div>
+
+            <h2>Join MovieSphere</h2>
+
+            <form id="signupForm">
+                <div class="form-group">
+                    <label for="username">Username</label>
+                    <input type="text" id="username" name="username" required autocomplete="username" minlength="3" maxlength="30">
+                    <div class="form-error" id="usernameError"></div>
+                    <div class="form-success" id="usernameSuccess"></div>
+                </div>
+
+                <div class="form-group">
+                    <label for="email">Email</label>
+                    <input type="email" id="email" name="email" required autocomplete="email">
+                    <div class="form-error" id="emailError"></div>
+                    <div class="form-success" id="emailSuccess"></div>
+                </div>
+
+                <div class="form-group">
+                    <label for="password">Password</label>
+                    <input type="password" id="password" name="password" required autocomplete="new-password" minlength="8">
+                    <div class="form-error" id="passwordError"></div>
+                    <div class="form-success" id="passwordSuccess"></div>
+                </div>
+
+                <div class="form-group">
+                    <label for="confirmPassword">Confirm Password</label>
+                    <input type="password" id="confirmPassword" name="confirmPassword" required autocomplete="new-password">
+                    <div class="form-error" id="confirmPasswordError"></div>
+                    <div class="form-success" id="confirmPasswordSuccess"></div>
+                </div>
+
+                <div class="form-error" id="formError" style="text-align: center; margin-bottom: 15px;"></div>
+
+                <button type="submit" class="btn-primary" id="signupBtn">Sign Up</button>
+            </form>
+
+            <div class="auth-link">
+                Already have an account? <a href="/login.html">Login</a>
+            </div>
+        </div>
+    </div>
+
+    <script src="/js/api.js"></script>
+    <script src="/js/auth.js"></script>
+    <script>
+        // Check if already logged in
+        AuthHelper.checkAuth(true);
+
+        // Real-time validation
+        const usernameInput = document.getElementById('username');
+        const emailInput = document.getElementById('email');
+        const passwordInput = document.getElementById('password');
+        const confirmPasswordInput = document.getElementById('confirmPassword');
+
+        usernameInput.addEventListener('blur', () => {
+            const username = usernameInput.value.trim();
+            if (username && AuthHelper.validateUsername(username)) {
+                usernameInput.classList.add('valid');
+                usernameInput.classList.remove('invalid');
+            } else if (username) {
+                usernameInput.classList.add('invalid');
+                usernameInput.classList.remove('valid');
+                AuthHelper.showFormError('usernameError', 'Username must be 3-30 characters');
+            }
+        });
+
+        emailInput.addEventListener('blur', () => {
+            const email = emailInput.value.trim();
+            if (email && AuthHelper.validateEmail(email)) {
+                emailInput.classList.add('valid');
+                emailInput.classList.remove('invalid');
+            } else if (email) {
+                emailInput.classList.add('invalid');
+                emailInput.classList.remove('valid');
+                AuthHelper.showFormError('emailError', 'Please enter a valid email address');
+            }
+        });
+
+        passwordInput.addEventListener('blur', () => {
+            const password = passwordInput.value;
+            if (password && AuthHelper.validatePassword(password)) {
+                passwordInput.classList.add('valid');
+                passwordInput.classList.remove('invalid');
+            } else if (password) {
+                passwordInput.classList.add('invalid');
+                passwordInput.classList.remove('valid');
+                AuthHelper.showFormError('passwordError', 'Password must be at least 8 characters');
+            }
+        });
+
+        confirmPasswordInput.addEventListener('blur', () => {
+            const password = passwordInput.value;
+            const confirmPassword = confirmPasswordInput.value;
+            if (confirmPassword && password === confirmPassword) {
+                confirmPasswordInput.classList.add('valid');
+                confirmPasswordInput.classList.remove('invalid');
+            } else if (confirmPassword) {
+                confirmPasswordInput.classList.add('invalid');
+                confirmPasswordInput.classList.remove('valid');
+                AuthHelper.showFormError('confirmPasswordError', 'Passwords do not match');
+            }
+        });
+
+        // Handle form submission
+        document.getElementById('signupForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            // Clear errors
+            AuthHelper.hideFormError('usernameError');
+            AuthHelper.hideFormError('emailError');
+            AuthHelper.hideFormError('passwordError');
+            AuthHelper.hideFormError('confirmPasswordError');
+            AuthHelper.hideFormError('formError');
+
+            // Get values
+            const username = usernameInput.value.trim();
+            const email = emailInput.value.trim();
+            const password = passwordInput.value;
+            const confirmPassword = confirmPasswordInput.value;
+
+            // Validate
+            let hasError = false;
+
+            if (!AuthHelper.validateUsername(username)) {
+                AuthHelper.showFormError('usernameError', 'Username must be 3-30 characters');
+                hasError = true;
+            }
+
+            if (!AuthHelper.validateEmail(email)) {
+                AuthHelper.showFormError('emailError', 'Please enter a valid email address');
+                hasError = true;
+            }
+
+            if (!AuthHelper.validatePassword(password)) {
+                AuthHelper.showFormError('passwordError', 'Password must be at least 8 characters');
+                hasError = true;
+            }
+
+            if (password !== confirmPassword) {
+                AuthHelper.showFormError('confirmPasswordError', 'Passwords do not match');
+                hasError = true;
+            }
+
+            if (hasError) return;
+
+            // Set loading state
+            const signupBtn = document.getElementById('signupBtn');
+            AuthHelper.setButtonLoading(signupBtn, true);
+
+            try {
+                // Signup
+                const result = await API.Auth.signup(username, email, password);
+
+                // Success
+                API.showToast('Account created successfully!', 'success');
+
+                // Redirect to home
+                setTimeout(() => {
+                    window.location.href = '/index.html';
+                }, 500);
+
+            } catch (error) {
+                AuthHelper.showFormError('formError', error.message || 'Signup failed. Please try again.');
+                AuthHelper.setButtonLoading(signupBtn, false);
+            }
+        });
+    </script>
+</body>
+</html>
