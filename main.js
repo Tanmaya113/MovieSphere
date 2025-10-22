@@ -1,8 +1,65 @@
+// ============================================================================
+// IMPORTS
+// ============================================================================
+import { initAuthStateListener, getCurrentUser, handleLogout } from './auth.js';
+
+// ============================================================================
+// API CONFIGURATION
+// ============================================================================
 const API_KEY = '58c6e0f50e114a9ed31c9e0a5865f12c'; // Replace with your TMDb API key
 const BASE_URL = 'https://api.themoviedb.org/3';
 const IMAGE_BASE_URL = 'https://image.tmdb.org/t/p/w500';
 
+// ============================================================================
+// UPDATE UI BASED ON AUTH STATE
+// ============================================================================
+function updateUIForAuthState(user) {
+    const authLink = document.getElementById('authLink');
+    const watchlistLink = document.getElementById('watchlistLink');
+    const userMenu = document.getElementById('userMenu');
+    const userName = document.getElementById('userName');
+    const logoutBtn = document.getElementById('logoutBtn');
+
+    if (user) {
+        // User is signed in
+        if (authLink) authLink.style.display = 'none';
+        if (watchlistLink) watchlistLink.style.display = 'inline';
+        if (userMenu) userMenu.style.display = 'flex';
+        if (userName) userName.textContent = user.displayName || 'User';
+
+        // Setup logout button (only once)
+        if (logoutBtn && !logoutBtn.hasAttribute('data-listener-added')) {
+            logoutBtn.setAttribute('data-listener-added', 'true');
+            logoutBtn.addEventListener('click', async () => {
+                const result = await handleLogout();
+                if (result.success) {
+                    window.location.reload();
+                } else {
+                    alert('Logout failed. Please try again.');
+                }
+            });
+        }
+
+        console.log('UI updated for authenticated user:', user.displayName);
+    } else {
+        // User is signed out
+        if (authLink) authLink.style.display = 'inline';
+        if (watchlistLink) watchlistLink.style.display = 'none';
+        if (userMenu) userMenu.style.display = 'none';
+
+        console.log('UI updated for logged out state');
+    }
+}
+
+// ============================================================================
+// MAIN APP INITIALIZATION
+// ============================================================================
 document.addEventListener('DOMContentLoaded', () => {
+    // Initialize auth state listener first
+    initAuthStateListener((user) => {
+        updateUIForAuthState(user);
+    });
+
     // Highlight active navigation link
     const navLinks = document.querySelectorAll('nav a');
     if (navLinks.length > 0) {
