@@ -7,6 +7,10 @@ const connectDatabase = require('./config/database');
 
 // Import routes
 const authRoutes = require('./routes/auth');
+const usersRoutes = require('./routes/users');
+const watchlistRoutes = require('./routes/watchlist');
+const ratingsRoutes = require('./routes/ratings');
+const reviewsRoutes = require('./routes/reviews');
 
 const app = express();
 
@@ -31,6 +35,10 @@ app.use(express.static(path.join(__dirname, '../public')));
 
 // API Routes
 app.use('/api/auth', authRoutes);
+app.use('/api/users', usersRoutes);
+app.use('/api/watchlist', watchlistRoutes);
+app.use('/api/ratings', ratingsRoutes);
+app.use('/api/reviews', reviewsRoutes);
 
 // Health check endpoint
 app.get('/api/health', (req, res) => {
