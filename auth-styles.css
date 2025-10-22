@@ -1,0 +1,248 @@
+/* ============================================================================
+   AUTHENTICATION PAGE STYLES
+   ============================================================================
+   Styles for login and signup page (auth.html)
+   Features split-screen design on desktop, stacked on mobile
+   ============================================================================ */
+
+/* Main auth container - Split screen layout */
+.auth-container {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    min-height: 100vh;
+    padding-top: 100px;
+    padding-bottom: 3rem;
+    padding-left: 2rem;
+    padding-right: 2rem;
+    gap: 3rem;
+    max-width: 1200px;
+    margin: 0 auto;
+    align-items: center;
+}
+
+/* Individual auth box (login or signup) */
+.auth-box {
+    background: #1c1c1c;
+    border-radius: 20px;
+    padding: 3rem;
+    border: 1px solid #2a2a2a;
+    max-width: 450px;
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
+    transition: transform 0.3s ease, box-shadow 0.3s ease;
+}
+
+.auth-box:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 12px 40px rgba(0, 0, 0, 0.6);
+}
+
+/* Auth box heading */
+.auth-box h2 {
+    font-size: 2.2rem;
+    margin-bottom: 0.8rem;
+    background: linear-gradient(90deg, #ff4d4d, #00c4cc);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    font-weight: 700;
+}
+
+/* Subtitle text */
+.auth-subtitle {
+    color: #a0a0a0;
+    margin-bottom: 2rem;
+    font-size: 0.95rem;
+    line-height: 1.5;
+}
+
+/* Input group container */
+.input-group {
+    margin-bottom: 1.5rem;
+}
+
+/* Input fields */
+.auth-box input {
+    width: 100%;
+    padding: 1rem 1.2rem;
+    background: #0f0f0f;
+    border: 2px solid #2a2a2a;
+    border-radius: 10px;
+    color: #e0e0e0;
+    font-size: 1rem;
+    font-family: 'Poppins', sans-serif;
+    transition: border-color 0.3s ease, box-shadow 0.3s ease;
+}
+
+/* Input focus state */
+.auth-box input:focus {
+    outline: none;
+    border-color: #00c4cc;
+    box-shadow: 0 0 0 3px rgba(0, 196, 204, 0.1);
+}
+
+/* Input placeholder */
+.auth-box input::placeholder {
+    color: #666;
+}
+
+/* Submit button */
+.btn-auth {
+    width: 100%;
+    padding: 1rem;
+    background: linear-gradient(90deg, #ff4d4d, #00c4cc);
+    border: none;
+    border-radius: 10px;
+    color: white;
+    font-size: 1.1rem;
+    font-weight: 600;
+    font-family: 'Poppins', sans-serif;
+    cursor: pointer;
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+    margin-top: 1rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+}
+
+.btn-auth:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 20px rgba(255, 77, 77, 0.4);
+}
+
+.btn-auth:active {
+    transform: translateY(0);
+}
+
+.btn-auth:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+    transform: none;
+}
+
+/* Error message */
+.error-message {
+    color: #ff4d4d;
+    margin-top: 1rem;
+    text-align: center;
+    font-size: 0.9rem;
+    min-height: 20px;
+    font-weight: 500;
+}
+
+/* Divider between login and signup */
+.auth-divider {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #666;
+    font-weight: 600;
+    position: relative;
+}
+
+.auth-divider span {
+    background: #0f0f0f;
+    padding: 0.8rem 1rem;
+    border-radius: 50%;
+    border: 2px solid #2a2a2a;
+    width: 60px;
+    height: 60px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.9rem;
+}
+
+/* Loading spinner animation */
+.fa-spinner {
+    animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+    0% { transform: rotate(0deg); }
+    100% { transform: rotate(360deg); }
+}
+
+/* ============================================================================
+   RESPONSIVE DESIGN
+   ============================================================================ */
+
+/* Tablet and smaller (below 968px) */
+@media (max-width: 968px) {
+    .auth-container {
+        grid-template-columns: 1fr;
+        padding-top: 120px;
+        gap: 2rem;
+    }
+
+    .auth-box {
+        max-width: 100%;
+    }
+
+    /* Hide divider on smaller screens */
+    .auth-divider {
+        display: none;
+    }
+
+    .auth-box h2 {
+        font-size: 2rem;
+    }
+}
+
+/* Mobile (below 480px) */
+@media (max-width: 480px) {
+    .auth-container {
+        padding-left: 1rem;
+        padding-right: 1rem;
+    }
+
+    .auth-box {
+        padding: 2rem 1.5rem;
+    }
+
+    .auth-box h2 {
+        font-size: 1.8rem;
+    }
+
+    .auth-subtitle {
+        font-size: 0.85rem;
+    }
+
+    .auth-box input {
+        padding: 0.9rem 1rem;
+        font-size: 0.95rem;
+    }
+
+    .btn-auth {
+        padding: 0.9rem;
+        font-size: 1rem;
+    }
+}
+
+/* ============================================================================
+   ANIMATIONS
+   ============================================================================ */
+
+/* Fade in animation for auth boxes */
+.auth-box {
+    animation: fadeInUp 0.6s ease-out;
+}
+
+.login-box {
+    animation-delay: 0.1s;
+}
+
+.signup-box {
+    animation-delay: 0.2s;
+}
+
+@keyframes fadeInUp {
+    from {
+        opacity: 0;
+        transform: translateY(30px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
