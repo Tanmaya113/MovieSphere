@@ -11,6 +11,8 @@ const usersRoutes = require('./routes/users');
 const watchlistRoutes = require('./routes/watchlist');
 const ratingsRoutes = require('./routes/ratings');
 const reviewsRoutes = require('./routes/reviews');
+const recommendationsRoutes = require('./routes/recommendations');
+const adminRoutes = require('./routes/admin');
 
 const app = express();
 
@@ -39,6 +41,8 @@ app.use('/api/users', usersRoutes);
 app.use('/api/watchlist', watchlistRoutes);
 app.use('/api/ratings', ratingsRoutes);
 app.use('/api/reviews', reviewsRoutes);
+app.use('/api/recommendations', recommendationsRoutes);
+app.use('/api/admin', adminRoutes);
 
 // Health check endpoint
 app.get('/api/health', (req, res) => {
