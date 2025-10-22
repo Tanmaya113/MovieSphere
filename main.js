@@ -81,6 +81,149 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
+    // Function to fetch fallback movies from popular genres
+    async function fetchFallbackMovies(count, excludeIds) {
+        try {
+            const fallbackGenres = [28, 12, 35]; // Action, Adventure, Comedy
+            const genreString = fallbackGenres.join(',');
+            const response = await fetch(`${BASE_URL}/discover/movie?api_key=${API_KEY}&with_genres=${genreString}&sort_by=popularity.desc&page=1`);
+            
+            if (!response.ok) throw new Error('Fallback fetch failed');
+            
+            const data = await response.json();
+            const filtered = data.results.filter(movie => !excludeIds.includes(movie.id));
+            return filtered.slice(0, count);
+        } catch (error) {
+            console.error('Error fetching fallback movies:', error);
+            return [];
+        }
+    }
+
+    // Function to fetch and display recommendations
+    async function fetchRecommendations() {
+        const recommendationsContainer = document.getElementById('recommendations-container');
+        
+        // Return early if not on homepage
+        if (!recommendationsContainer) return;
+
+        try {
+            // Step 1: Display skeleton loading state
+            recommendationsContainer.innerHTML = '';
+            for (let i = 0; i < 12; i++) {
+                const skeletonCard = document.createElement('div');
+                skeletonCard.className = 'movie-card skeleton';
+                skeletonCard.innerHTML = `
+                    <div class="skeleton-poster"></div>
+                    <div class="skeleton-title"></div>
+                    <div class="skeleton-rating"></div>
+                `;
+                recommendationsContainer.appendChild(skeletonCard);
+            }
+
+            // Step 2: Fetch trending movies to use as seeds
+            const trendingResponse = await fetch(`${BASE_URL}/trending/movie/week?api_key=${API_KEY}`);
+            if (!trendingResponse.ok) throw new Error('Failed to fetch trending movies');
+            
+            const trendingData = await trendingResponse.json();
+            const seedMovieIds = trendingData.results.slice(0, 3).map(m => m.id);
+            const allTrendingIds = trendingData.results.slice(0, 12).map(m => m.id);
+
+            // Step 3: Fetch recommendations and similar movies for each seed
+            const fetchPromises = [];
+            seedMovieIds.forEach(movieId => {
+                fetchPromises.push(
+                    fetch(`${BASE_URL}/movie/${movieId}/recommendations?api_key=${API_KEY}`).then(r => r.json())
+                );
+                fetchPromises.push(
+                    fetch(`${BASE_URL}/movie/${movieId}/similar?api_key=${API_KEY}`).then(r => r.json())
+                );
+            });
+
+            const allResponses = await Promise.all(fetchPromises);
+
+            // Step 4: Combine and process results
+            let allMovies = [];
+            allResponses.forEach(response => {
+                if (response.results) {
+                    allMovies = allMovies.concat(response.results);
+                }
+            });
+
+            // Deduplicate by movie ID
+            const uniqueMovies = [];
+            const seenIds = new Set();
+            allMovies.forEach(movie => {
+                if (!seenIds.has(movie.id)) {
+                    seenIds.add(movie.id);
+                    uniqueMovies.push(movie);
+                }
+            });
+
+            // Filter out trending movies
+            const filteredMovies = uniqueMovies.filter(movie => !allTrendingIds.includes(movie.id));
+
+            // Get first 12 recommendations
+            let finalRecommendations = filteredMovies.slice(0, 12);
+
+            // Step 5: Fallback if insufficient results
+            if (finalRecommendations.length < 12) {
+                const needed = 12 - finalRecommendations.length;
+                const excludeIds = [...allTrendingIds, ...finalRecommendations.map(m => m.id)];
+                const fallbackMovies = await fetchFallbackMovies(needed, excludeIds);
+                finalRecommendations = finalRecommendations.concat(fallbackMovies);
+            }
+
+            // Step 6: Display recommendations
+            recommendationsContainer.innerHTML = '';
+            finalRecommendations.forEach(movie => {
+                const movieCard = document.createElement('div');
+                movieCard.className = 'movie-card';
+                movieCard.setAttribute('data-movie-id', movie.id);
+                const posterPath = movie.poster_path ? `${IMAGE_BASE_URL}${movie.poster_path}` : `${IMAGE_BASE_URL}/default.jpg`;
+                const rating = movie.vote_average ? movie.vote_average.toFixed(1) : 'N/A';
+                movieCard.innerHTML = `
+                    <div class="movie-poster" style="background-image: url(${posterPath});"></div>
+                    <h4>${movie.title}</h4>
+                    <span class="rating">★ ${rating}</span>
+                `;
+                recommendationsContainer.appendChild(movieCard);
+            });
+
+        } catch (error) {
+            console.error('Error fetching recommendations:', error);
+            
+            // Fallback on error
+            try {
+                const fallbackMovies = await fetchFallbackMovies(12, []);
+                recommendationsContainer.innerHTML = '';
+                
+                if (fallbackMovies.length > 0) {
+                    fallbackMovies.forEach(movie => {
+                        const movieCard = document.createElement('div');
+                        movieCard.className = 'movie-card';
+                        movieCard.setAttribute('data-movie-id', movie.id);
+                        const posterPath = movie.poster_path ? `${IMAGE_BASE_URL}${movie.poster_path}` : `${IMAGE_BASE_URL}/default.jpg`;
+                        const rating = movie.vote_average ? movie.vote_average.toFixed(1) : 'N/A';
+                        movieCard.innerHTML = `
+                            <div class="movie-poster" style="background-image: url(${posterPath});"></div>
+                            <h4>${movie.title}</h4>
+                            <span class="rating">★ ${rating}</span>
+                        `;
+                        recommendationsContainer.appendChild(movieCard);
+                    });
+                } else {
+                    recommendationsContainer.innerHTML = '<p style="text-align: center; color: #a0a0a0;">Unable to load recommendations. Please try again later.</p>';
+                }
+            } catch (fallbackError) {
+                console.error('Error fetching fallback movies:', fallbackError);
+                recommendationsContainer.innerHTML = '<p style="text-align: center; color: #a0a0a0;">Unable to load recommendations. Please try again later.</p>';
+            }
+        }
+    }
+
+    // Fetch and display recommendations
+    fetchRecommendations();
+
     // Function to display movies for a selected genre
     function displayGenreMovies(genreId) {
         const genreMoviesSection = document.getElementById('genreMovies');
