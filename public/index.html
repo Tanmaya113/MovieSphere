@@ -3,50 +3,394 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>MovieSphere - Your Film Journey</title>
-    <link rel="stylesheet" href="styles.css">
+    <title>MovieSphere - Your Personalized Cinema</title>
+    <link rel="stylesheet" href="/css/styles.css">
     <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" integrity="sha512-DTOQO9RWCH3ppGqcWaEA1BIZOC6xxalwEsw9c2QQeAIftl+Vegovlnee1c9QX4TctnWMn13TZye+giMm8e2LwA==" crossorigin="anonymous" referrerpolicy="no-referrer" />
 </head>
 <body>
+    <!-- Header -->
     <header>
         <div class="header-content">
-            <h1>MovieSphere</h1>
-            <nav>
-                <a href="index.html" class="active">Home</a>
-                <a href="genures.html">Genres</a>
+            <a href="/index.html" class="logo">✦ MOVIESPHERE</a>
+
+            <nav id="mainNav">
+                <!-- Navigation will be dynamically generated -->
             </nav>
+
+            <div class="search-container">
+                <input type="text" class="search-bar" id="searchInput" placeholder="Search movies & TV shows...">
+                <span class="search-icon">🔍</span>
+                <div class="search-results" id="searchResults"></div>
+            </div>
+
+            <div id="userSection">
+                <!-- User menu or login buttons will be dynamically generated -->
+            </div>
         </div>
     </header>
 
+    <!-- Hero Section -->
+    <section class="hero">
+        <h2>🎬 Your Personalized Cinema</h2>
+        <p>Discover movies and TV shows tailored to your taste. Rate, review, and build your perfect watchlist.</p>
+        <div class="hero-buttons">
+            <a href="#trending" class="btn btn-primary">Explore Now</a>
+            <a href="/watchlist.html" class="btn btn-secondary" id="watchlistBtn">My Watchlist</a>
+        </div>
+    </section>
+
     <main>
-        <section class="hero">
-            <h2>Discover Epic Cinema</h2>
-            <p class="subtitle">Uncover movies tailored to your mood</p>
-            <div class="search-container">
-                <input type="text" class="search-bar" placeholder="Search by title, genre, or mood...">
+        <!-- Personalized Recommendations (logged in users only) -->
+        <section class="section" id="recommendationsSection" style="display: none;">
+            <div class="section-header">
+                <h3>✨ Recommended For You</h3>
+            </div>
+            <div class="content-grid" id="recommendationsGrid">
+                <!-- Skeleton loaders -->
+                <div class="skeleton-card skeleton"><div class="skeleton-poster"></div><div class="skeleton-info"><div class="skeleton-title"></div><div class="skeleton-meta"></div></div></div>
+                <div class="skeleton-card skeleton"><div class="skeleton-poster"></div><div class="skeleton-info"><div class="skeleton-title"></div><div class="skeleton-meta"></div></div></div>
+                <div class="skeleton-card skeleton"><div class="skeleton-poster"></div><div class="skeleton-info"><div class="skeleton-title"></div><div class="skeleton-meta"></div></div></div>
+                <div class="skeleton-card skeleton"><div class="skeleton-poster"></div><div class="skeleton-info"><div class="skeleton-title"></div><div class="skeleton-meta"></div></div></div>
             </div>
         </section>
 
-        <section class="top-picks">
-            <h3>Trending This Week</h3>
-            <div class="movies-masonry"></div>
+        <!-- Trending This Week -->
+        <section class="section" id="trending">
+            <div class="section-header">
+                <h3>🔥 Trending This Week</h3>
+            </div>
+            <div class="content-grid" id="trendingGrid">
+                <!-- Skeleton loaders -->
+                <div class="skeleton-card skeleton"><div class="skeleton-poster"></div><div class="skeleton-info"><div class="skeleton-title"></div><div class="skeleton-meta"></div></div></div>
+                <div class="skeleton-card skeleton"><div class="skeleton-poster"></div><div class="skeleton-info"><div class="skeleton-title"></div><div class="skeleton-meta"></div></div></div>
+                <div class="skeleton-card skeleton"><div class="skeleton-poster"></div><div class="skeleton-info"><div class="skeleton-title"></div><div class="skeleton-meta"></div></div></div>
+                <div class="skeleton-card skeleton"><div class="skeleton-poster"></div><div class="skeleton-info"><div class="skeleton-title"></div><div class="skeleton-meta"></div></div></div>
+                <div class="skeleton-card skeleton"><div class="skeleton-poster"></div><div class="skeleton-info"><div class="skeleton-title"></div><div class="skeleton-meta"></div></div></div>
+            </div>
         </section>
 
-        <section class="top-picks" id="recommendations-section">
-            <h3>Recommended for You</h3>
-            <div class="movies-masonry" id="recommendations-container"></div>
+        <!-- Popular TV Shows -->
+        <section class="section">
+            <div class="section-header">
+                <h3>📺 Popular TV Shows</h3>
+            </div>
+            <div class="content-grid" id="tvShowsGrid">
+                <!-- Skeleton loaders -->
+                <div class="skeleton-card skeleton"><div class="skeleton-poster"></div><div class="skeleton-info"><div class="skeleton-title"></div><div class="skeleton-meta"></div></div></div>
+                <div class="skeleton-card skeleton"><div class="skeleton-poster"></div><div class="skeleton-info"><div class="skeleton-title"></div><div class="skeleton-meta"></div></div></div>
+                <div class="skeleton-card skeleton"><div class="skeleton-poster"></div><div class="skeleton-info"><div class="skeleton-title"></div><div class="skeleton-meta"></div></div></div>
+                <div class="skeleton-card skeleton"><div class="skeleton-poster"></div><div class="skeleton-info"><div class="skeleton-title"></div><div class="skeleton-meta"></div></div></div>
+            </div>
+        </section>
+
+        <!-- Popular Movies -->
+        <section class="section">
+            <div class="section-header">
+                <h3>🍿 Popular Movies</h3>
+            </div>
+            <div class="content-grid" id="moviesGrid">
+                <!-- Skeleton loaders -->
+                <div class="skeleton-card skeleton"><div class="skeleton-poster"></div><div class="skeleton-info"><div class="skeleton-title"></div><div class="skeleton-meta"></div></div></div>
+                <div class="skeleton-card skeleton"><div class="skeleton-poster"></div><div class="skeleton-info"><div class="skeleton-title"></div><div class="skeleton-meta"></div></div></div>
+                <div class="skeleton-card skeleton"><div class="skeleton-poster"></div><div class="skeleton-info"><div class="skeleton-title"></div><div class="skeleton-meta"></div></div></div>
+                <div class="skeleton-card skeleton"><div class="skeleton-poster"></div><div class="skeleton-info"><div class="skeleton-title"></div><div class="skeleton-meta"></div></div></div>
+            </div>
+        </section>
+
+        <!-- Browse by Genre -->
+        <section class="section">
+            <div class="section-header">
+                <h3>🎭 Browse by Genre</h3>
+            </div>
+            <div class="text-center">
+                <a href="/genures.html" class="btn btn-primary">Explore All Genres</a>
+            </div>
         </section>
     </main>
 
-    <footer>
-        <p>© 2025 MovieSphere - Crafted with Passion</p>
-        <p>Made with ❤️ by Tanmaya Raghuwanshi</p>
-        <p class="social-icons">
-            <a href="https://github.com/Tanmaya113" target="_blank"><i class="fab fa-github"></i></a>
-            <a href="https://www.linkedin.com/in/tanmaya-raghuwanshi/" target="_blank"><i class="fab fa-linkedin"></i></a>
+    <footer style="padding: 2.5rem; background: #1a1a1a; text-align: center; font-size: 1rem; border-top: 3px solid #9f7aea; color: rgba(255,255,255,0.7); margin-top: 3rem;">
+        <p>© 2025 MovieSphere - Your Personalized Cinema</p>
+        <p style="margin-top: 10px;">Made with ❤️ by Tanmaya Raghuwanshi</p>
+        <p style="margin-top: 15px;">
+            <a href="https://github.com/Tanmaya113" target="_blank" style="color: #667eea; margin: 0 10px; font-size: 1.5rem; text-decoration: none;">GitHub</a>
+            <a href="https://www.linkedin.com/in/tanmaya-raghuwanshi/" target="_blank" style="color: #667eea; margin: 0 10px; font-size: 1.5rem; text-decoration: none;">LinkedIn</a>
         </p>
     </footer>
-    <script src="main.js"></script>
+
+    <script src="/js/api.js"></script>
+    <script>
+        // Global state
+        let currentUser = null;
+        let searchTimeout = null;
+
+        // Initialize page
+        async function init() {
+            // Check auth status
+            currentUser = await API.Auth.getCurrentUser();
+
+            // Render header
+            renderHeader();
+
+            // Load content
+            if (currentUser) {
+                loadRecommendations();
+            }
+            loadTrending();
+            loadTVShows();
+            loadMovies();
+
+            // Setup search
+            setupSearch();
+        }
+
+        // Render header based on auth state
+        function renderHeader() {
+            const nav = document.getElementById('mainNav');
+            const userSection = document.getElementById('userSection');
+
+            if (currentUser) {
+                // Logged in navigation
+                nav.innerHTML = `
+                    <a href="/index.html" class="active">Discover</a>
+                    <a href="/genures.html">Genres</a>
+                    <a href="/watchlist.html">My Watchlist</a>
+                    ${currentUser.user.role === 'admin' ? '<a href="/admin-dashboard.html">Admin</a>' : ''}
+                `;
+
+                // User menu
+                userSection.innerHTML = `
+                    <div class="user-menu">
+                        <div class="user-menu-btn" onclick="toggleUserMenu()">
+                            <div class="user-avatar">${currentUser.user.username.charAt(0).toUpperCase()}</div>
+                            <span>${currentUser.user.username}</span>
+                            <span>▼</span>
+                        </div>
+                        <div class="user-dropdown" id="userDropdown">
+                            <a href="/profile.html">Profile</a>
+                            <a href="/watchlist.html">My Watchlist</a>
+                            <a href="#" onclick="logout()">Logout</a>
+                        </div>
+                    </div>
+                `;
+            } else {
+                // Logged out navigation
+                nav.innerHTML = `
+                    <a href="/index.html" class="active">Home</a>
+                    <a href="/genures.html">Genres</a>
+                `;
+
+                userSection.innerHTML = `
+                    <a href="/login.html" class="nav-item">Login</a>
+                    <a href="/signup.html" class="nav-item">Sign Up</a>
+                `;
+
+                // Hide watchlist button in hero
+                document.getElementById('watchlistBtn').style.display = 'none';
+            }
+        }
+
+        // Toggle user menu dropdown
+        function toggleUserMenu() {
+            const dropdown = document.getElementById('userDropdown');
+            dropdown.classList.toggle('show');
+        }
+
+        // Close dropdown when clicking outside
+        document.addEventListener('click', (e) => {
+            if (!e.target.closest('.user-menu')) {
+                const dropdown = document.getElementById('userDropdown');
+                if (dropdown) dropdown.classList.remove('show');
+            }
+        });
+
+        // Logout
+        async function logout() {
+            try {
+                await API.Auth.logout();
+                API.showToast('Logged out successfully', 'success');
+                setTimeout(() => {
+                    window.location.reload();
+                }, 500);
+            } catch (error) {
+                console.error('Logout error:', error);
+            }
+        }
+
+        // Load personalized recommendations
+        async function loadRecommendations() {
+            try {
+                const section = document.getElementById('recommendationsSection');
+                section.style.display = 'block';
+
+                const data = await API.Recommendations.get(12);
+                renderContentGrid('recommendationsGrid', data.recommendations);
+            } catch (error) {
+                console.error('Error loading recommendations:', error);
+                document.getElementById('recommendationsSection').style.display = 'none';
+            }
+        }
+
+        // Load trending content
+        async function loadTrending() {
+            try {
+                const trending = await API.TMDb.getTrending('all', 'week');
+                renderContentGrid('trendingGrid', trending.slice(0, 12));
+            } catch (error) {
+                console.error('Error loading trending:', error);
+            }
+        }
+
+        // Load TV shows
+        async function loadTVShows() {
+            try {
+                const tvShows = await API.TMDb.getPopular('tv', 1);
+                renderContentGrid('tvShowsGrid', tvShows.slice(0, 10));
+            } catch (error) {
+                console.error('Error loading TV shows:', error);
+            }
+        }
+
+        // Load movies
+        async function loadMovies() {
+            try {
+                const movies = await API.TMDb.getPopular('movie', 1);
+                renderContentGrid('moviesGrid', movies.slice(0, 10));
+            } catch (error) {
+                console.error('Error loading movies:', error);
+            }
+        }
+
+        // Render content grid
+        function renderContentGrid(gridId, items) {
+            const grid = document.getElementById(gridId);
+            grid.innerHTML = items.map(item => createContentCard(item)).join('');
+        }
+
+        // Create content card
+        function createContentCard(item) {
+            const posterUrl = API.getImageUrl(item.posterPath, 'w500');
+            const rating = item.voteAverage ? item.voteAverage.toFixed(1) : 'N/A';
+            const type = item.contentType === 'movie' ? 'Movie' : 'TV';
+            const typeIcon = item.contentType === 'movie' ? '🎬' : '📺';
+
+            return `
+                <div class="content-card" onclick="goToDetails('${item.contentType}', ${item.id})">
+                    <div class="card-poster" style="background-image: url('${posterUrl}')">
+                        ${currentUser ? `<button class="watchlist-btn" onclick="event.stopPropagation(); toggleWatchlist('${item.contentType}', ${item.id}, '${item.title.replace(/'/g, "\\'")}', '${item.posterPath}', this)">+</button>` : ''}
+                    </div>
+                    <div class="card-info">
+                        <div class="card-title">${item.title}</div>
+                        <div class="card-meta">
+                            <span class="rating-badge">⭐ ${rating}</span>
+                            <span class="type-badge">${typeIcon} ${type}</span>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        // Go to details page
+        function goToDetails(type, id) {
+            window.location.href = `/details.html?type=${type}&id=${id}`;
+        }
+
+        // Toggle watchlist
+        async function toggleWatchlist(contentType, contentId, title, posterPath, button) {
+            if (!currentUser) {
+                API.showToast('Please login to use watchlist', 'info');
+                return;
+            }
+
+            try {
+                // Check current status
+                const status = await API.Watchlist.check(contentType, contentId);
+
+                if (status.inWatchlist) {
+                    // Remove from watchlist
+                    await API.Watchlist.remove(contentType, contentId);
+                    button.textContent = '+';
+                    button.classList.remove('in-watchlist');
+                    API.showToast('Removed from watchlist', 'success');
+                } else {
+                    // Add to watchlist
+                    await API.Watchlist.add(contentId, contentType, title, posterPath);
+                    button.textContent = '✓';
+                    button.classList.add('in-watchlist');
+                    API.showToast('Added to watchlist', 'success');
+
+                    // Clear recommendation cache
+                    await API.Recommendations.clearCache();
+                }
+            } catch (error) {
+                console.error('Watchlist toggle error:', error);
+                API.showToast('Error updating watchlist', 'error');
+            }
+        }
+
+        // Setup search
+        function setupSearch() {
+            const searchInput = document.getElementById('searchInput');
+            const searchResults = document.getElementById('searchResults');
+
+            searchInput.addEventListener('input', (e) => {
+                const query = e.target.value.trim();
+
+                clearTimeout(searchTimeout);
+
+                if (query.length < 2) {
+                    searchResults.classList.remove('show');
+                    return;
+                }
+
+                searchTimeout = setTimeout(async () => {
+                    try {
+                        const results = await API.TMDb.search(query, 'multi');
+                        renderSearchResults(results.slice(0, 8));
+                    } catch (error) {
+                        console.error('Search error:', error);
+                    }
+                }, 300);
+            });
+
+            // Close search results when clicking outside
+            document.addEventListener('click', (e) => {
+                if (!e.target.closest('.search-container')) {
+                    searchResults.classList.remove('show');
+                }
+            });
+        }
+
+        // Render search results
+        function renderSearchResults(results) {
+            const searchResults = document.getElementById('searchResults');
+
+            if (results.length === 0) {
+                searchResults.innerHTML = '<div style="padding: 15px; text-align: center; color: rgba(255,255,255,0.7);">No results found</div>';
+                searchResults.classList.add('show');
+                return;
+            }
+
+            searchResults.innerHTML = results.map(item => {
+                const posterUrl = API.getImageUrl(item.posterPath, 'w92');
+                const type = item.contentType === 'movie' ? 'Movie' : 'TV';
+                const year = item.releaseDate ? new Date(item.releaseDate).getFullYear() : '';
+
+                return `
+                    <div class="search-result-item" onclick="goToDetails('${item.contentType}', ${item.id})">
+                        <div class="search-result-poster" style="background-image: url('${posterUrl}')"></div>
+                        <div class="search-result-info">
+                            <div class="search-result-title">${item.title}</div>
+                            <div class="search-result-meta">${type} ${year ? '• ' + year : ''}</div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            searchResults.classList.add('show');
+        }
+
+        // Initialize on load
+        init();
+    </script>
 </body>
 </html>
