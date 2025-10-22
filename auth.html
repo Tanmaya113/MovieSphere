@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login / Sign Up - MovieSphere</title>
+    <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="auth-styles.css">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" integrity="sha512-DTOQO9RWCH3ppGqcWaEA1BIZOC6xxalwEsw9c2QQeAIftl+Vegovlnee1c9QX4TctnWMn13TZye+giMm8e2LwA==" crossorigin="anonymous" referrerpolicy="no-referrer" />
+</head>
+<body>
+    <header>
+        <div class="header-content">
+            <h1>MovieSphere</h1>
+            <nav>
+                <a href="index.html">Home</a>
+                <a href="genures.html">Genres</a>
+            </nav>
+        </div>
+    </header>
+
+    <main class="auth-container">
+        <!-- Login Box -->
+        <div class="auth-box login-box">
+            <h2>Welcome Back</h2>
+            <p class="auth-subtitle">Sign in to access your watchlist and reviews</p>
+
+            <form id="loginForm">
+                <div class="input-group">
+                    <input
+                        type="email"
+                        id="loginEmail"
+                        placeholder="Email Address"
+                        required
+                        autocomplete="email"
+                    >
+                </div>
+                <div class="input-group">
+                    <input
+                        type="password"
+                        id="loginPassword"
+                        placeholder="Password"
+                        required
+                        autocomplete="current-password"
+                    >
+                </div>
+                <button type="submit" class="btn-auth">
+                    <i class="fas fa-sign-in-alt"></i> Sign In
+                </button>
+            </form>
+
+            <p class="error-message" id="loginError"></p>
+        </div>
+
+        <!-- Divider -->
+        <div class="auth-divider">
+            <span>OR</span>
+        </div>
+
+        <!-- Signup Box -->
+        <div class="auth-box signup-box">
+            <h2>Join MovieSphere</h2>
+            <p class="auth-subtitle">Create an account to personalize your experience</p>
+
+            <form id="signupForm">
+                <div class="input-group">
+                    <input
+                        type="text"
+                        id="signupName"
+                        placeholder="Display Name"
+                        required
+                        autocomplete="name"
+                    >
+                </div>
+                <div class="input-group">
+                    <input
+                        type="email"
+                        id="signupEmail"
+                        placeholder="Email Address"
+                        required
+                        autocomplete="email"
+                    >
+                </div>
+                <div class="input-group">
+                    <input
+                        type="password"
+                        id="signupPassword"
+                        placeholder="Password (min 6 characters)"
+                        required
+                        autocomplete="new-password"
+                        minlength="6"
+                    >
+                </div>
+                <button type="submit" class="btn-auth">
+                    <i class="fas fa-user-plus"></i> Create Account
+                </button>
+            </form>
+
+            <p class="error-message" id="signupError"></p>
+        </div>
+    </main>
+
+    <footer>
+        <p>© 2025 MovieSphere - Crafted with Passion</p>
+        <p>Made with ❤️ by Tanmaya Raghuwanshi</p>
+        <p class="social-icons">
+            <a href="https://github.com/Tanmaya113" target="_blank"><i class="fab fa-github"></i></a>
+            <a href="https://www.linkedin.com/in/tanmaya-raghuwanshi/" target="_blank"><i class="fab fa-linkedin"></i></a>
+        </p>
+    </footer>
+
+    <script type="module">
+        import { handleLogin, handleSignup, initAuthStateListener } from './auth.js';
+
+        // Check if user is already logged in
+        // If so, redirect to home page
+        initAuthStateListener((user) => {
+            if (user) {
+                console.log('User already authenticated, redirecting to home');
+                window.location.href = 'index.html';
+            }
+        });
+
+        // ========================================================================
+        // LOGIN FORM HANDLER
+        // ========================================================================
+        document.getElementById('loginForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            const email = document.getElementById('loginEmail').value.trim();
+            const password = document.getElementById('loginPassword').value;
+            const errorEl = document.getElementById('loginError');
+            const submitBtn = e.target.querySelector('button[type="submit"]');
+
+            // Clear previous error
+            errorEl.textContent = '';
+
+            // Disable submit button during processing
+            submitBtn.disabled = true;
+            submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Signing in...';
+
+            // Attempt login
+            const result = await handleLogin(email, password);
+
+            if (result.success) {
+                // Success! Redirect to home page
+                console.log('Login successful, redirecting...');
+                window.location.href = 'index.html';
+            } else {
+                // Show error message
+                errorEl.textContent = result.error;
+
+                // Re-enable submit button
+                submitBtn.disabled = false;
+                submitBtn.innerHTML = '<i class="fas fa-sign-in-alt"></i> Sign In';
+            }
+        });
+
+        // ========================================================================
+        // SIGNUP FORM HANDLER
+        // ========================================================================
+        document.getElementById('signupForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            const name = document.getElementById('signupName').value.trim();
+            const email = document.getElementById('signupEmail').value.trim();
+            const password = document.getElementById('signupPassword').value;
+            const errorEl = document.getElementById('signupError');
+            const submitBtn = e.target.querySelector('button[type="submit"]');
+
+            // Clear previous error
+            errorEl.textContent = '';
+
+            // Disable submit button during processing
+            submitBtn.disabled = true;
+            submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Creating account...';
+
+            // Attempt signup
+            const result = await handleSignup(email, password, name);
+
+            if (result.success) {
+                // Success! Redirect to home page
+                console.log('Signup successful, redirecting...');
+                window.location.href = 'index.html';
+            } else {
+                // Show error message
+                errorEl.textContent = result.error;
+
+                // Re-enable submit button
+                submitBtn.disabled = false;
+                submitBtn.innerHTML = '<i class="fas fa-user-plus"></i> Create Account';
+            }
+        });
+    </script>
+</body>
+</html>
