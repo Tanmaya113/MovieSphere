@@ -99,6 +99,18 @@ body {
     overflow-x: hidden;
 }
 
+/* Global select dropdown styling */
+select {
+    background: rgba(255, 255, 255, 0.06);
+    color: var(--text-primary);
+    border: 1px solid var(--border-color);
+}
+
+select option {
+    background: #0d111b;
+    color: var(--text-primary);
+}
+
 /* ============================================================
    HEADER & NAVIGATION
    ============================================================ */
@@ -368,6 +380,26 @@ nav a.active {
     padding: 10px 12px;
     outline: none;
     transition: all var(--transition-normal);
+    color-scheme: dark;
+}
+
+.filters-form input[type="date"]::-webkit-calendar-picker-indicator {
+    filter: invert(0.7);
+    cursor: pointer;
+}
+
+.filters-form input[type="date"]::-webkit-datetime-edit {
+    color: var(--text-primary);
+}
+
+.filters-form input[type="date"]::-webkit-datetime-edit-fields-wrapper {
+    color: var(--text-primary);
+}
+
+.filters-form input[type="date"]::-webkit-datetime-edit-month-field,
+.filters-form input[type="date"]::-webkit-datetime-edit-day-field,
+.filters-form input[type="date"]::-webkit-datetime-edit-year-field {
+    color: var(--text-primary);
 }
 
 .filters-form select:focus,
@@ -936,6 +968,21 @@ nav a.active {
     outline: none;
 }
 
+.filter-field select {
+    cursor: pointer;
+    appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%2300d9ff' d='M6 9L1 4h10z'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 12px center;
+    padding-right: 36px;
+}
+
+.filter-field select option {
+    background: #0d111b;
+    color: var(--text-primary);
+    padding: 10px;
+}
+
 .filter-field select:focus,
 .filter-field input:focus {
     background: rgba(255, 255, 255, 0.08);
@@ -956,6 +1003,54 @@ nav a.active {
 .filter-field input[type="date"]::-webkit-calendar-picker-indicator {
     filter: invert(0.7);
     cursor: pointer;
+    opacity: 0.8;
+}
+
+.filter-field input[type="date"]::-webkit-calendar-picker-indicator:hover {
+    opacity: 1;
+    filter: invert(1);
+}
+
+/* Dark mode for date picker calendar popup */
+.filter-field input[type="date"]::-webkit-datetime-edit {
+    color: var(--text-primary);
+}
+
+.filter-field input[type="date"]::-webkit-datetime-edit-fields-wrapper {
+    color: var(--text-primary);
+}
+
+.filter-field input[type="date"]::-webkit-datetime-edit-text {
+    color: var(--text-muted);
+}
+
+.filter-field input[type="date"]::-webkit-datetime-edit-month-field,
+.filter-field input[type="date"]::-webkit-datetime-edit-day-field,
+.filter-field input[type="date"]::-webkit-datetime-edit-year-field {
+    color: var(--text-primary);
+}
+
+.filter-field input[type="date"]::-webkit-inner-spin-button {
+    display: none;
+}
+
+.filter-field input[type="date"]::-webkit-clear-button {
+    display: none;
+}
+
+/* Firefox date picker */
+.filter-field input[type="date"]::-moz-calendar-picker-indicator {
+    filter: invert(0.7);
+    cursor: pointer;
+}
+
+/* General date input styling */
+.filters-form input[type="date"] {
+    color-scheme: dark;
+}
+
+.filter-field input[type="date"] {
+    color-scheme: dark;
 }
 
 .filter-modal-actions {
