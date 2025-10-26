@@ -1,0 +1,705 @@
+‎website/genures.html‎
++49
+Lines changed: 49 additions & 0 deletions
+Original file line number	Diff line number	Diff line change
+@@ -0,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MovieSphere - Genres</title>
+    <link rel="stylesheet" href="styles.css">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" integrity="sha512-DTOQO9RWCH3ppGqcWaEA1BIZOC6xxalwEsw9c2QQeAIftl+Vegovlnee1c9QX4TctnWMn13TZye+giMm8e2LwA==" crossorigin="anonymous" referrerpolicy="no-referrer" />
+</head>
+<body>
+    <header>
+        <div class="header-content">
+            <h1>MovieSphere</h1>
+            <nav>
+                <a href="index.html">Home</a>
+                <a href="genures.html" class="active">Genres</a>
+            </nav>
+        </div>
+    </header>
+    <main>
+        <section class="hero">
+            <h2>Explore by Genre</h2>
+            <p class="subtitle">Dive into your favorite categories</p>
+        </section>
+        <section class="top-picks">
+            <h3>Popular Genres</h3>
+            <div class="genres-grid" id="genresGrid"></div>
+        </section>
+        <section class="genre-movies" id="genreMovies" style="display: none;">
+            <h3>Movies in Selected Genre</h3>
+            <div class="movies-masonry" id="genreMoviesList"></div>
+        </section>
+    </main>
+    <footer>
+        <p>© 2025 MovieSphere - Crafted with Passion</p>
+        <p>Made with ❤️ by Tanmaya Raghuwanshi</p>
+        <p class="social-icons">
+            <a href="https://github.com/Tanmaya113" target="_blank"><i class="fab fa-github"></i></a>
+            <a href="https://www.linkedin.com/in/tanmaya-raghuwanshi/" target="_blank"><i class="fab fa-linkedin"></i></a>
+        </p>
+    </footer>
+    <script src="main.js"></script>
+</body>
+</html>
+‎website/index.html‎
++47
+Lines changed: 47 additions & 0 deletions
+Original file line number	Diff line number	Diff line change
+@@ -0,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MovieSphere - Your Film Journey</title>
+    <link rel="stylesheet" href="styles.css">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" integrity="sha512-DTOQO9RWCH3ppGqcWaEA1BIZOC6xxalwEsw9c2QQeAIftl+Vegovlnee1c9QX4TctnWMn13TZye+giMm8e2LwA==" crossorigin="anonymous" referrerpolicy="no-referrer" />
+</head>
+<body>
+    <header>
+        <div class="header-content">
+            <h1>MovieSphere</h1>
+            <nav>
+                <a href="index.html" class="active">Home</a>
+                <a href="genures.html">Genres</a>
+            </nav>
+        </div>
+    </header>
+    <main>
+        <section class="hero">
+            <h2>Discover Epic Cinema</h2>
+            <p class="subtitle">Uncover movies tailored to your mood</p>
+            <div class="search-container">
+                <input type="text" class="search-bar" placeholder="Search by title, genre, or mood...">
+            </div>
+        </section>
+        <section class="top-picks">
+            <h3>Trending This Week</h3>
+            <div class="movies-masonry"></div>
+        </section>
+    </main>
+    <footer>
+        <p>© 2025 MovieSphere - Crafted with Passion</p>
+        <p>Made with ❤️ by Tanmaya Raghuwanshi</p>
+        <p class="social-icons">
+            <a href="https://github.com/Tanmaya113" target="_blank"><i class="fab fa-github"></i></a>
+            <a href="https://www.linkedin.com/in/tanmaya-raghuwanshi/" target="_blank"><i class="fab fa-linkedin"></i></a>
+        </p>
+    </footer>
+    <script src="main.js"></script>
+</body>
+</html>
+‎website/main.js‎
++192
+Lines changed: 192 additions & 0 deletions
+Original file line number	Diff line number	Diff line change
+@@ -0,0 +1,192 @@
+const API_KEY = '58c6e0f50e114a9ed31c9e0a5865f12c'; // Replace with your TMDb API key
+const BASE_URL = 'https://api.themoviedb.org/3';
+const IMAGE_BASE_URL = 'https://image.tmdb.org/t/p/w500';
+document.addEventListener('DOMContentLoaded', () => {
+    // Highlight active navigation link
+    const navLinks = document.querySelectorAll('nav a');
+    if (navLinks.length > 0) {
+        navLinks.forEach(link => {
+            if (link.href === window.location.href) {
+                link.classList.add('active');
+            }
+        });
+    }
+    // Fetch and populate top picks for index.html
+    const topPicksSections = document.querySelectorAll('.top-picks');
+    if (topPicksSections.length > 0) {
+        topPicksSections.forEach(section => {
+            const isGenresPage = section.closest('main').querySelector('.hero h2').textContent === 'Explore by Genre';
+            const container = isGenresPage ? section.querySelector('.genres-grid') : section.querySelector('.movies-masonry');
+            if (container) {
+                const endpoint = isGenresPage ? `${BASE_URL}/genre/movie/list?api_key=${API_KEY}` : `${BASE_URL}/trending/movie/week?api_key=${API_KEY}`;
+                fetch(endpoint)
+                    .then(response => {
+                        if (!response.ok) throw new Error('Network response was not okay');
+                        return response.json();
+                    })
+                    .then(data => {
+                        if (isGenresPage) {
+                            const genresGrid = document.getElementById('genresGrid');
+                            fetch(`${BASE_URL}/genre/movie/list?api_key=${API_KEY}`)
+                                .then(response => response.json())
+                                .then(genresData => {
+                                    const genres = genresData.genres.slice(0, 6); // Limit to 6 genres
+                                    genres.forEach(genre => {
+                                        fetch(`${BASE_URL}/discover/movie?api_key=${API_KEY}&with_genres=${genre.id}&sort_by=popularity.desc`)
+                                            .then(response => response.json())
+                                            .then(movieData => {
+                                                const randomMovie = movieData.results[Math.floor(Math.random() * movieData.results.length)];
+                                                const posterPath = randomMovie.poster_path ? `${IMAGE_BASE_URL}${randomMovie.poster_path}` : `${IMAGE_BASE_URL}/default.jpg`;
+                                                const genreCard = document.createElement('div');
+                                                genreCard.className = 'genre-card';
+                                                genreCard.setAttribute('data-genre-id', genre.id);
+                                                genreCard.innerHTML = `
+                                                    <div class="genre-poster" style="background-image: url(${posterPath});"></div>
+                                                    <h4>${genre.name}</h4>
+                                                `;
+                                                genresGrid.appendChild(genreCard);
+                                            })
+                                            .catch(err => console.error(`Error fetching movies for genre preview ${genre.name}:`, err));
+                                    });
+                                    // Add click event to genre cards
+                                    genresGrid.addEventListener('click', (event) => {
+                                        const genreCard = event.target.closest('.genre-card');
+                                        if (genreCard) {
+                                            const genreId = genreCard.getAttribute('data-genre-id');
+                                            displayGenreMovies(genreId);
+                                        }
+                                    });
+                                })
+                                .catch(error => console.error('Error fetching genres:', error));
+                        } else {
+                            data.results.slice(0, 12).forEach(movie => {
+                                const movieCard = document.createElement('div');
+                                movieCard.className = 'movie-card';
+                                movieCard.setAttribute('data-movie-id', movie.id);
+                                const posterPath = movie.poster_path ? `${IMAGE_BASE_URL}${movie.poster_path}` : `${IMAGE_BASE_URL}/default.jpg`;
+                                movieCard.innerHTML = `
+                                    <div class="movie-poster" style="background-image: url(${posterPath});"></div>
+                                    <h4>${movie.title}</h4>
+                                    <span class="rating">★ ${movie.vote_average.toFixed(1)}</span>
+                                `;
+                                container.appendChild(movieCard);
+                            });
+                        }
+                    })
+                    .catch(error => console.error('Error fetching data:', error));
+            }
+        });
+    }
+    // Function to display movies for a selected genre
+    function displayGenreMovies(genreId) {
+        const genreMoviesSection = document.getElementById('genreMovies');
+        const genreMoviesList = document.getElementById('genreMoviesList');
+        const genresGrid = document.getElementById('genresGrid');
+        genreMoviesList.innerHTML = '<p>Loading movies...</p>';
+        genreMoviesSection.style.display = 'block';
+        genresGrid.style.display = 'none';
+        fetch(`${BASE_URL}/discover/movie?api_key=${API_KEY}&with_genres=${genreId}&sort_by=popularity.desc`)
+            .then(response => {
+                if (!response.ok) throw new Error('Network response was not okay');
+                return response.json();
+            })
+            .then(data => {
+                genreMoviesList.innerHTML = '';
+                data.results.slice(0, 12).forEach(movie => {
+                    const movieCard = document.createElement('div');
+                    movieCard.className = 'movie-card';
+                    movieCard.setAttribute('data-movie-id', movie.id);
+                    const posterPath = movie.poster_path ? `${IMAGE_BASE_URL}${movie.poster_path}` : `${IMAGE_BASE_URL}/default.jpg`;
+                    movieCard.innerHTML = `
+                        <div class="movie-poster" style="background-image: url(${posterPath});"></div>
+                        <h4>${movie.title}</h4>
+                        <span class="rating">★ ${movie.vote_average.toFixed(1)}</span>
+                    `;
+                    genreMoviesList.appendChild(movieCard);
+                    // Add click event to redirect to movie details
+                    movieCard.addEventListener('click', () => {
+                        window.location.href = `movie-details.html?id=${movie.id}`;
+                    });
+                });
+                // Add back button functionality
+                const backButton = document.createElement('button');
+                backButton.textContent = 'Back to Genres';
+                backButton.className = 'back-button';
+                backButton.addEventListener('click', () => {
+                    genreMoviesSection.style.display = 'none';
+                    genresGrid.style.display = 'grid';
+                });
+                genreMoviesList.appendChild(backButton);
+            })
+            .catch(error => {
+                console.error('Error fetching genre movies:', error);
+                genreMoviesList.innerHTML = '<p>Error loading movies. Please try again later.</p>';
+            });
+    }
+    // Search functionality with TMDb
+    const searchBar = document.querySelector('.search-bar');
+    if (searchBar) {
+        searchBar.addEventListener('input', () => {
+            const searchTerm = searchBar.value.trim();
+            const moviesMasonry = document.querySelector('.movies-masonry');
+            if (searchTerm.length > 2 && moviesMasonry) {
+                fetch(`${BASE_URL}/search/movie?api_key=${API_KEY}&query=${encodeURIComponent(searchTerm)}`)
+                    .then(response => {
+                        if (!response.ok) throw new Error('Network response was not okay');
+                        return response.json();
+                    })
+                    .then(data => {
+                        moviesMasonry.innerHTML = '';
+                        data.results.slice(0, 8).forEach(movie => {
+                            const posterPath = movie.poster_path ? `${IMAGE_BASE_URL}${movie.poster_path}` : `${IMAGE_BASE_URL}/default.jpg`;
+                            const movieCard = document.createElement('div');
+                            movieCard.className = 'movie-card';
+                            movieCard.setAttribute('data-movie-id', movie.id);
+                            movieCard.innerHTML = `
+                                <div class="movie-poster" style="background-image: url(${posterPath});"></div>
+                                <h4>${movie.title}</h4>
+                                <span class="rating">★ ${movie.vote_average.toFixed(1)}</span>
+                            `;
+                            moviesMasonry.appendChild(movieCard);
+                        });
+                    })
+                    .catch(error => console.error('Error searching movies:', error));
+            }
+        });
+    }
+    // Hover and click effects for movie cards
+    document.addEventListener('click', (event) => {
+        const card = event.target.closest('.movie-card, .genre-card');
+        if (card) {
+            const movieId = card.getAttribute('data-movie-id');
+            if (movieId && !card.closest('#genreMovies')) {
+                window.location.href = `movie-details.html?id=${movieId}`;
+            }
+        }
+    });
+    const movieCards = document.querySelectorAll('.movie-card');
+    if (movieCards.length > 0) {
+        movieCards.forEach(card => {
+            card.addEventListener('mouseenter', () => {
+                card.style.transform = 'translateY(-10px)';
+                card.style.boxShadow = '0 15px 30px rgba(0, 0, 0, 0.7)';
+                card.querySelector('.movie-poster').style.transform = 'scale(1.05)';
+            });
+            card.addEventListener('mouseleave', () => {
+                card.style.transform = 'translateY(0)';
+                card.style.boxShadow = 'none';
+                card.querySelector('.movie-poster').style.transform = 'scale(1)';
+            });
+        });
+    }
+});
+‎website/media/img/hero.png‎
+1.69 MB
+
+
+
+‎website/movie-details.html‎
++122
+Lines changed: 122 additions & 0 deletions
+Original file line number	Diff line number	Diff line change
+@@ -0,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MovieSphere - Movie Details</title>
+    <link rel="stylesheet" href="styles.css">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" integrity="sha512-DTOQO9RWCH3ppGqcWaEA1BIZOC6xxalwEsw9c2QQeAIftl+Vegovlnee1c9QX4TctnWMn13TZye+giMm8e2LwA==" crossorigin="anonymous" referrerpolicy="no-referrer" />
+</head>
+<body>
+    <header>
+        <div class="header-content">
+            <h1>MovieSphere</h1>
+            <nav>
+                <a href="index.html">Home</a>
+                <a href="genures.html">Genres</a>
+            </nav>
+        </div>
+    </header>
+    <main>
+        <section class="hero">
+            <h2>Movie Details</h2>
+            <p class="subtitle">Dive into the story</p>
+        </section>
+        <section class="movie-details">
+            <div class="movie-details-content" id="movieDetailsContent">
+                <p>Loading movie details...</p>
+            </div>
+        </section>
+    </main>
+    <footer>
+        <p>© 2025 MovieSphere - Crafted with Passion</p>
+        <p>Made with ❤️ by Tanmaya Raghuwanshi</p>
+        <p class="social-icons">
+            <a href="https://github.com/Tanmaya113" target="_blank"><i class="fab fa-github"></i></a>
+            <a href="https://www.linkedin.com/in/tanmaya-raghuwanshi/" target="_blank"><i class="fab fa-linkedin"></i></a>
+        </p>
+    </footer>
+    <script src="main.js"></script>
+    <script>
+        const CORS_PROXY = 'https://cors-anywhere.herokuapp.com/';
+        document.addEventListener('DOMContentLoaded', () => {
+            const urlParams = new URLSearchParams(window.location.search);
+            const movieId = urlParams.get('id');
+            console.log('Movie ID from URL:', movieId);
+            if (movieId) {
+                const fetchWithTimeout = (url, options, timeout = 10000) => {
+                    return Promise.race([
+                        fetch(url, options),
+                        new Promise((_, reject) =>
+                            setTimeout(() => reject(new Error('Request timed out')), timeout)
+                        )
+                    ]);
+                };
+                const apiUrlWithProxy = `${CORS_PROXY}${BASE_URL}/movie/${movieId}?api_key=${API_KEY}`;
+                fetchWithTimeout(apiUrlWithProxy)
+                    .then(response => {
+                        if (!response.ok) throw new Error(`HTTP error with proxy! Status: ${response.status}`);
+                        return response.json();
+                    })
+                    .then(movie => {
+                        console.log('Movie data fetched (with proxy):', movie);
+                        const posterPath = movie.poster_path ? `${IMAGE_BASE_URL}${movie.poster_path}` : `${IMAGE_BASE_URL}/default.jpg`;
+                        const detailsContent = document.getElementById('movieDetailsContent');
+                        detailsContent.innerHTML = `
+                            <div class="movie-details-container">
+                                <div class="movie-details-poster" style="background-image: url(${posterPath});"></div>
+                                <div class="movie-info">
+                                    <h2>${movie.title || 'No title available'}</h2>
+                                    <p><strong>Release Date:</strong> ${movie.release_date || 'N/A'}</p>
+                                    <p><strong>Rating:</strong> ★ ${movie.vote_average ? movie.vote_average.toFixed(1) : 'N/A'}</p>
+                                    <p><strong>Overview:</strong> ${movie.overview || 'No overview available.'}</p>
+                                </div>
+                            </div>
+                        `;
+                    })
+                    .catch(error => {
+                        console.error('Error with proxy:', error.message);
+                        const apiUrlDirect = `${BASE_URL}/movie/${movieId}?api_key=${API_KEY}`;
+                        fetchWithTimeout(apiUrlDirect)
+                            .then(response => {
+                                if (!response.ok) throw new Error(`HTTP error direct! Status: ${response.status}`);
+                                return response.json();
+                            })
+                            .then(movie => {
+                                console.log('Movie data fetched (direct):', movie);
+                                const posterPath = movie.poster_path ? `${IMAGE_BASE_URL}${movie.poster_path}` : `${IMAGE_BASE_URL}/default.jpg`;
+                                const detailsContent = document.getElementById('movieDetailsContent');
+                                detailsContent.innerHTML = `
+                                    <div class="movie-details-container">
+                                        <div class="movie-details-poster" style="background-image: url(${posterPath});"></div>
+                                        <div class="movie-info">
+                                            <h2>${movie.title || 'No title available'}</h2>
+                                            <p><strong>Release Date:</strong> ${movie.release_date || 'N/A'}</p>
+                                            <p><strong>Rating:</strong> ★ ${movie.vote_average ? movie.vote_average.toFixed(1) : 'N/A'}</p>
+                                            <p><strong>Overview:</strong> ${movie.overview || 'No overview available.'}</p>
+                                        </div>
+                                    </div>
+                                `;
+                            })
+                            .catch(error => {
+                                console.error('Final error fetching movie details:', error.message);
+                                const detailsContent = document.getElementById('movieDetailsContent');
+                                detailsContent.innerHTML = `<p>Error loading movie details. Please try again later.</p>`;
+                            });
+                    });
+            } else {
+                console.error('No movie ID found in URL');
+                const detailsContent = document.getElementById('movieDetailsContent');
+                detailsContent.innerHTML = `<p>No movie selected. Please return to the homepage.</p>`;
+            }
+        });
+    </script>
+</body>
+</html>
+‎website/styles.css‎
++280
+Lines changed: 280 additions & 0 deletions
+Original file line number	Diff line number	Diff line change
+@@ -0,0 +1,280 @@
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+body {
+    font-family: 'Poppins', Arial, sans-serif;
+    background: #0f0f0f;
+    color: #e0e0e0;
+    line-height: 1.6;
+}
+header {
+    background: rgba(25, 25, 25, 0.95);
+    padding: 1.5rem 2rem;
+    position: fixed;
+    width: 100%;
+    top: 0;
+    box-shadow: 0 2px 15px rgba(0, 0, 0, 0.6);
+    z-index: 1000;
+}
+.header-content {
+    max-width: 1200px;
+    margin: 0 auto;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+h1 {
+    font-size: 2.2rem;
+    font-weight: 700;
+    letter-spacing: 1px;
+    color: #ff4d4d;
+}
+nav a {
+    color: #b0b0b0;
+    text-decoration: none;
+    margin-left: 2.5rem;
+    font-weight: 500;
+    transition: color 0.3s ease, transform 0.2s ease;
+}
+nav a.active, nav a:hover {
+    color: #00c4cc;
+    transform: scale(1.1);
+}
+.hero {
+    padding: 10rem 2rem 5rem;
+    text-align: center;
+    background: linear-gradient(180deg, #1c1c1c, #0f0f0f), url('hero-bg.jpg') no-repeat center/cover;
+    min-height: 60vh;
+}
+.hero h2 {
+    font-size: 3.5rem;
+    font-weight: 700;
+    margin-bottom: 1.5rem;
+    background: linear-gradient(90deg, #ff4d4d, #00c4cc);
+    -webkit-background-clip: text;
+    color: transparent;
+    text-shadow: 0 0 10px rgba(255, 77, 77, 0.5);
+}
+.subtitle {
+    font-size: 1.3rem;
+    color: #a0a0a0;
+    margin-bottom: 2.5rem;
+}
+.search-container {
+    max-width: 800px;
+    margin: 0 auto;
+}
+.search-bar {
+    width: 100%;
+    padding: 1.2rem 1.8rem;
+    border: 2px solid #00c4cc;
+    border-radius: 30px;
+    background: #1c1c1c;
+    color: #e0e0e0;
+    font-size: 1.2rem;
+    box-shadow: 0 0 20px rgba(0, 196, 204, 0.3);
+    transition: all 0.3s ease;
+}
+.search-bar:focus {
+    outline: none;
+    border-color: #ff4d4d;
+    box-shadow: 0 0 25px rgba(255, 77, 77, 0.4);
+}
+.top-picks {
+    padding: 5rem 2rem;
+    max-width: 1200px;
+    margin: 0 auto;
+}
+h3 {
+    font-size: 2.5rem;
+    font-weight: 600;
+    margin-bottom: 3rem;
+    color: #00c4cc;
+    text-align: center;
+}
+.movies-masonry, .genres-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+    gap: 2.5rem;
+    padding: 1rem;
+}
+.movie-card, .genre-card {
+    background: #1c1c1c;
+    border-radius: 20px;
+    padding: 1.8rem;
+    transition: all 0.3s ease;
+    position: relative;
+    overflow: hidden;
+    cursor: pointer;
+    border: 1px solid #2a2a2a;
+}
+.movie-card:hover, .genre-card:hover {
+    transform: translateY(-12px);
+    box-shadow: 0 12px 25px rgba(0, 0, 0, 0.7);
+}
+.movie-poster, .genre-poster {
+    height: 320px;
+    border-radius: 15px;
+    margin-bottom: 1.2rem;
+    background-size: cover;
+    background-position: center;
+    transition: transform 0.3s ease;
+}
+.movie-card:hover .movie-poster, .genre-card:hover .genre-poster {
+    transform: scale(1.08);
+}
+.movie-card h4, .genre-card h4 {
+    font-size: 1.4rem;
+    font-weight: 600;
+    margin-bottom: 0.6rem;
+    color: #e0e0e0;
+}
+.rating {
+    color: #ffd700;
+    font-size: 1.2rem;
+    font-weight: 500;
+}
+.movie-details-container {
+    max-width: 900px;
+    margin: 2.5rem auto;
+    display: flex;
+    gap: 2rem;
+    background: #1c1c1c;
+    padding: 2rem;
+    border-radius: 20px;
+    border: 1px solid #2a2a2a;
+}
+.movie-details-poster {
+    width: 300px;
+    height: 450px;
+    background-size: cover;
+    background-position: center;
+    border-radius: 15px;
+    flex-shrink: 0;
+}
+.movie-info {
+    flex-grow: 1;
+    max-width: 600px;
+}
+.movie-details h2 {
+    font-size: 2.2rem;
+    font-weight: 700;
+    margin-bottom: 1.2rem;
+    color: #ff4d4d;
+}
+.movie-details p {
+    margin-bottom: 1.2rem;
+    line-height: 1.7;
+    color: #b0b0b0;
+}
+.genre-movies {
+    padding: 5rem 2rem;
+    max-width: 1200px;
+    margin: 0 auto;
+}
+.back-button {
+    display: block;
+    margin: 2rem auto;
+    padding: 1rem 2rem;
+    background-color: #00c4cc;
+    color: #fff;
+    border: none;
+    border-radius: 25px;
+    font-size: 1.1rem;
+    cursor: pointer;
+    transition: background-color 0.3s ease;
+}
+.back-button:hover {
+    background-color: #ff4d4d;
+}
+footer {
+    padding: 2.5rem;
+    background: #1a1a1a;
+    text-align: center;
+    font-size: 1rem;
+    border-top: 1px solid #00c4cc;
+    color: #a0a0a0;
+}
+.social-icons a {
+    color: #00c4cc;
+    margin: 0 1rem;
+    font-size: 1.5rem;
+    transition: color 0.3s ease;
+}
+.social-icons a:hover {
+    color: #ff4d4d;
+}
+@media (max-width: 768px) {
+    .hero {
+        padding: 8rem 1.5rem 4rem;
+    }
+    .hero h2 {
+        font-size: 2.5rem;
+    }
+    .subtitle {
+        font-size: 1.1rem;
+    }
+    .header-content {
+        flex-direction: column;
+        gap: 1.2rem;
+    }
+    nav a {
+        margin: 0 1rem;
+    }
+    .movie-card, .genre-card {
+        padding: 1.2rem;
+    }
+    .movie-details-container {
+        flex-direction: column;
+        padding: 1.5rem;
+    }
+    .movie-details-poster {
+        width: 100%;
+        height: 300px;
+    }
+    .movie-info {
+        max-width: 100%;
+    }
+    .social-icons a {
+        margin: 0 0.5rem;
+    }
+    .back-button {
+        padding: 0.8rem 1.5rem;
+        font-size: 1rem;
+    }
+}
+‎website/top-picks.html‎
++39
+Lines changed: 39 additions & 0 deletions
+Original file line number	Diff line number	Diff line change
+@@ -0,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MovieSphere - Top Picks</title>
+    <link rel="stylesheet" href="styles.css">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+    <header>
+        <div class="header-content">
+            <h1>MovieSphere</h1>
+            <nav>
+                <a href="index.html">Home</a>
+                <a href="top-picks.html" class="active">Top Picks</a>
+                <a href="genres.html">Genres</a>
+            </nav>
+        </div>
+    </header>
+    <main>
+        <section class="hero">
+            <h2>Top Picks</h2>
+            <p class="subtitle">Best movies trending now</p>
+        </section>
+        <section class="top-picks">
+            <h3>Editor's Choice</h3>
+            <div class="movies-grid"></div>
+        </section>
+    </main>
+    <footer>
+        <p>© 2025 MovieSphere - Crafted with Passion</p>
+    </footer>
+    <script src="main.js"></script>
+</body>
+</html>

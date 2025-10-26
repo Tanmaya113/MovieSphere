@@ -8,22 +8,31 @@
    ============================================================ */
 :root {
     /* Colors */
-    --bg-primary: #0a0e27;
-    --bg-secondary: #1a1f3a;
-    --bg-tertiary: #0f1123;
-    --gradient-primary: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-    --gradient-secondary: linear-gradient(135deg, #667eea 0%, #764ba2 50%, #f093fb 100%);
-    --gradient-accent: linear-gradient(90deg, #667eea 0%, transparent 100%);
-    --card-gradient: linear-gradient(145deg, #1a1f3a, #0f1123);
-    --border-color: #2d3561;
-    --border-accent: #9f7aea;
-    --text-primary: #ffffff;
-    --text-secondary: rgba(255, 255, 255, 0.9);
-    --text-muted: rgba(255, 255, 255, 0.7);
+    --bg-primary: #0b0f17; /* matte black / deep navy */
+    --bg-secondary: rgba(255, 255, 255, 0.04);
+    --bg-tertiary: rgba(255, 255, 255, 0.03);
+    --gradient-primary: linear-gradient(135deg, rgba(0, 217, 255, 0.12) 0%, rgba(0, 217, 255, 0.06) 100%);
+    --gradient-secondary: linear-gradient(135deg, rgba(255,255,255,0.06) 0%, rgba(255,255,255,0.02) 100%);
+    --gradient-accent: linear-gradient(90deg, rgba(0, 217, 255, 0.16) 0%, transparent 100%);
+    --card-gradient: rgba(255, 255, 255, 0.06);
+    --border-color: rgba(255, 255, 255, 0.12);
+    --border-accent: #00d9ff; /* neon cyan accent */
+    --text-primary: #eaf6ff;
+    --text-secondary: rgba(234, 246, 255, 0.9);
+    --text-muted: rgba(234, 246, 255, 0.65);
+
+    /* Effects */
+    --glass-blur: 14px;
+    --glass-bg: rgba(255, 255, 255, 0.06);
+    --glass-bg-strong: rgba(255, 255, 255, 0.08);
+    --glow: 0 0 0 rgba(0, 217, 255, 0);
 
     /* Spacing */
     --container-max: 1400px;
     --section-gap: 30px;
+
+    /* Layout */
+    --header-height: 80px;
 
     /* Transitions */
     --transition-fast: 0.2s ease;
@@ -41,7 +50,9 @@
 
 body {
     font-family: 'Poppins', Arial, sans-serif;
-    background: var(--bg-primary);
+    background: radial-gradient(1000px 600px at 10% -10%, rgba(0, 217, 255, 0.08), transparent 60%),
+                radial-gradient(800px 500px at 110% 10%, rgba(0, 217, 255, 0.06), transparent 50%),
+                var(--bg-primary);
     color: var(--text-primary);
     line-height: 1.6;
     overflow-x: hidden;
@@ -51,14 +62,15 @@ body {
    HEADER & NAVIGATION
    ============================================================ */
 header {
-    background: var(--gradient-primary);
-    border-bottom: 3px solid var(--border-accent);
+    background: rgba(13, 17, 27, 0.6);
+    backdrop-filter: blur(var(--glass-blur));
+    border-bottom: 1px solid var(--border-color);
     padding: 1.2rem 2rem;
     position: fixed;
     width: 100%;
     top: 0;
     z-index: 1000;
-    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.5);
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
 }
 
 .header-content {
@@ -95,22 +107,26 @@ nav a, .nav-item {
     color: var(--text-primary);
     text-decoration: none;
     padding: 10px 20px;
-    background: rgba(255, 255, 255, 0.2);
-    border: 1px solid rgba(255, 255, 255, 0.3);
-    border-radius: 25px;
+    background: var(--glass-bg);
+    backdrop-filter: blur(var(--glass-blur));
+    border: 1px solid var(--border-color);
+    border-radius: 12px;
     font-size: 14px;
     font-weight: 500;
     transition: all var(--transition-normal);
     cursor: pointer;
+    box-shadow: var(--glow);
 }
 
 nav a:hover, .nav-item:hover {
-    background: rgba(255, 255, 255, 0.3);
-    transform: scale(1.05);
+    background: var(--glass-bg-strong);
+    transform: translateY(-1px);
+    box-shadow: 0 0 0 1px rgba(0, 217, 255, 0.15), 0 8px 20px rgba(0, 217, 255, 0.15);
 }
 
 nav a.active {
-    background: rgba(255, 255, 255, 0.4);
+    background: rgba(0, 217, 255, 0.14);
+    border-color: var(--border-accent);
 }
 
 /* User Menu */
@@ -123,8 +139,9 @@ nav a.active {
     align-items: center;
     gap: 10px;
     padding: 8px 16px;
-    background: rgba(255, 255, 255, 0.2);
-    border: 1px solid rgba(255, 255, 255, 0.3);
+    background: var(--glass-bg);
+    backdrop-filter: blur(var(--glass-blur));
+    border: 1px solid var(--border-color);
     border-radius: 25px;
     cursor: pointer;
     transition: all var(--transition-normal);
@@ -149,7 +166,8 @@ nav a.active {
     position: absolute;
     top: calc(100% + 10px);
     right: 0;
-    background: var(--card-gradient);
+    background: var(--glass-bg);
+    backdrop-filter: blur(var(--glass-blur));
     border: 1px solid var(--border-color);
     border-radius: 15px;
     min-width: 200px;
@@ -185,12 +203,14 @@ nav a.active {
    ============================================================ */
 .hero {
     padding: 140px 2rem 60px;
-    background: var(--gradient-secondary);
-    border: 2px solid var(--border-accent);
+    background: rgba(255, 255, 255, 0.04);
+    backdrop-filter: blur(calc(var(--glass-blur) + 4px));
+    border: 1px solid var(--border-color);
     border-radius: 20px;
     margin: 100px auto 40px;
     max-width: var(--container-max);
     text-align: center;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.35);
 }
 
 .hero h2 {
@@ -230,24 +250,26 @@ nav a.active {
 }
 
 .btn-primary {
-    background: white;
-    color: #764ba2;
+    background: rgba(0, 217, 255, 0.14);
+    color: var(--text-primary);
+    border: 1px solid var(--border-accent);
+    box-shadow: 0 8px 24px rgba(0, 217, 255, 0.18) inset, 0 0 0 0 rgba(0, 217, 255, 0.0);
 }
 
 .btn-primary:hover {
-    transform: scale(1.05);
-    box-shadow: 0 5px 20px rgba(255, 255, 255, 0.3);
+    transform: translateY(-1px);
+    box-shadow: 0 0 0 1px rgba(0, 217, 255, 0.2), 0 12px 28px rgba(0, 217, 255, 0.22);
 }
 
 .btn-secondary {
     background: transparent;
-    color: white;
-    border: 2px solid white;
+    color: var(--text-primary);
+    border: 1px solid var(--border-color);
 }
 
 .btn-secondary:hover {
-    background: rgba(255, 255, 255, 0.2);
-    transform: scale(1.05);
+    background: var(--glass-bg);
+    transform: translateY(-1px);
 }
 
 /* ============================================================
@@ -260,11 +282,13 @@ nav a.active {
 }
 
 .section-header {
-    background: var(--gradient-accent);
-    border-left: 5px solid var(--border-accent);
+    background: rgba(255, 255, 255, 0.04);
+    backdrop-filter: blur(var(--glass-blur));
+    border-left: 3px solid var(--border-accent);
     padding: 15px 25px;
     margin: var(--section-gap) 0 20px 0;
-    border-radius: 8px;
+    border-radius: 10px;
+    border: 1px solid var(--border-color);
 }
 
 .section-header h3 {
@@ -284,19 +308,80 @@ nav a.active {
     padding: 1rem 0;
 }
 
-.content-card {
-    background: var(--card-gradient);
+.movies-masonry {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 20px;
+    padding: 1rem 0;
+}
+
+.genres-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 24px;
+    padding: 1rem 0;
+}
+
+.genre-card {
+    background: var(--glass-bg);
+    backdrop-filter: blur(var(--glass-blur));
     border: 1px solid var(--border-color);
-    border-radius: 15px;
+    border-radius: 16px;
+    overflow: hidden;
+    cursor: pointer;
+    transition: all var(--transition-normal);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+}
+
+.genre-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 0 0 1px rgba(0, 217, 255, 0.18), 0 16px 40px rgba(0, 217, 255, 0.16);
+    border-color: var(--border-accent);
+}
+
+.genre-poster {
+    width: 100%;
+    aspect-ratio: 16/10;
+    background-size: cover;
+    background-position: center;
+    position: relative;
+}
+
+.genre-overlay {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    padding: 10px 14px;
+    background: linear-gradient(180deg, rgba(0,0,0,0) 0%, rgba(0,0,0,0.55) 70%);
+    border-top: 1px solid rgba(255,255,255,0.08);
+    display: flex;
+    align-items: flex-end;
+    min-height: 46px;
+}
+
+.genre-overlay span {
+    font-size: 0.98rem;
+    font-weight: 600;
+    color: var(--text-primary);
+    text-shadow: 0 2px 8px rgba(0,0,0,0.6);
+}
+
+.content-card {
+    background: var(--glass-bg);
+    backdrop-filter: blur(var(--glass-blur));
+    border: 1px solid var(--border-color);
+    border-radius: 16px;
     overflow: hidden;
     transition: all var(--transition-normal);
     cursor: pointer;
     position: relative;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
 }
 
 .content-card:hover {
-    transform: scale(1.05);
-    box-shadow: 0 10px 30px rgba(102, 126, 234, 0.3);
+    transform: translateY(-4px);
+    box-shadow: 0 0 0 1px rgba(0, 217, 255, 0.18), 0 16px 40px rgba(0, 217, 255, 0.16);
     border-color: var(--border-accent);
 }
 
@@ -330,32 +415,34 @@ nav a.active {
 }
 
 .rating-badge {
-    background: var(--gradient-primary);
+    background: rgba(0, 217, 255, 0.12);
     padding: 4px 10px;
     border-radius: 12px;
     font-size: 12px;
     font-weight: bold;
     display: inline-block;
+    border: 1px solid rgba(0, 217, 255, 0.25);
 }
 
 .type-badge {
     padding: 4px 10px;
     border-radius: 12px;
     font-size: 11px;
-    background: rgba(255, 255, 255, 0.2);
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid var(--border-color);
     text-transform: uppercase;
 }
 
 /* Watchlist Button */
-.watchlist-btn {
+.content-card .watchlist-btn {
     position: absolute;
     top: 10px;
     right: 10px;
     width: 40px;
     height: 40px;
     border-radius: 50%;
-    background: rgba(0, 0, 0, 0.7);
-    border: 2px solid rgba(255, 255, 255, 0.3);
+    background: rgba(0, 0, 0, 0.5);
+    border: 1px solid var(--border-color);
     color: white;
     font-size: 20px;
     display: flex;
@@ -371,13 +458,14 @@ nav a.active {
     opacity: 1;
 }
 
-.watchlist-btn:hover {
-    transform: scale(1.1);
-    background: var(--gradient-primary);
+.content-card .watchlist-btn:hover {
+    transform: scale(1.08);
+    background: rgba(0, 217, 255, 0.14);
     border-color: var(--border-accent);
+    box-shadow: 0 8px 20px rgba(0, 217, 255, 0.25);
 }
 
-.watchlist-btn.in-watchlist {
+.content-card .watchlist-btn.in-watchlist {
     opacity: 1;
     background: var(--gradient-primary);
 }
@@ -393,18 +481,20 @@ nav a.active {
 .search-bar {
     width: 100%;
     padding: 10px 40px 10px 15px;
-    background: rgba(255, 255, 255, 0.1);
-    border: 1px solid rgba(255, 255, 255, 0.3);
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid var(--border-color);
     border-radius: 25px;
     color: white;
     font-size: 14px;
     transition: all var(--transition-normal);
+    backdrop-filter: blur(var(--glass-blur));
 }
 
 .search-bar:focus {
     outline: none;
-    background: rgba(255, 255, 255, 0.15);
+    background: rgba(255, 255, 255, 0.08);
     border-color: var(--border-accent);
+    box-shadow: 0 0 0 2px rgba(0, 217, 255, 0.15);
 }
 
 .search-icon {
@@ -420,7 +510,8 @@ nav a.active {
     top: calc(100% + 10px);
     left: 0;
     right: 0;
-    background: var(--card-gradient);
+    background: var(--glass-bg);
+    backdrop-filter: blur(var(--glass-blur));
     border: 1px solid var(--border-color);
     border-radius: 15px;
     max-height: 400px;
@@ -540,7 +631,8 @@ nav a.active {
     bottom: -100px;
     left: 50%;
     transform: translateX(-50%);
-    background: var(--card-gradient);
+    background: var(--glass-bg);
+    backdrop-filter: blur(var(--glass-blur));
     border: 1px solid var(--border-color);
     border-radius: 15px;
     padding: 15px 25px;
@@ -621,6 +713,7 @@ nav a.active {
 
 .modal {
     background: var(--card-gradient);
+    backdrop-filter: blur(var(--glass-blur));
     border: 1px solid var(--border-color);
     border-radius: 20px;
     padding: 30px;
@@ -830,3 +923,336 @@ nav a.active {
 .p-1 { padding: 10px; }
 .p-2 { padding: 20px; }
 .p-3 { padding: 30px; }
+
+/* ============================================================
+   MOVIE DETAILS PAGE
+   ============================================================ */
+.movie-details-hero {
+    position: relative;
+    min-height: 550px;
+    color: white;
+    overflow: hidden;
+    padding: 0;
+    margin-top: var(--header-height);
+    margin-bottom: 2rem;
+}
+
+.backdrop-image {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background-size: cover;
+    background-position: center;
+    filter: brightness(0.3);
+    z-index: -1;
+}
+
+.detail-content-wrapper {
+    display: flex;
+    padding: 3rem 5%;
+    gap: 2.5rem;
+    max-width: 1400px;
+    margin: 0 auto;
+}
+
+.detail-poster {
+    flex: 0 0 300px;
+    height: 450px;
+    background-size: cover;
+    background-position: center;
+    border-radius: 10px;
+    box-shadow: 0 8px 25px rgba(0, 0, 0, 0.6);
+    transition: transform 0.3s ease;
+}
+
+.detail-poster:hover {
+    transform: scale(1.02);
+}
+
+.detail-info {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 1.8rem;
+}
+
+.detail-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.detail-title {
+    font-size: 2.8rem;
+    margin: 0;
+    font-weight: 700;
+    text-shadow: 0 2px 4px rgba(0, 0, 0, 0.5);
+    line-height: 1.2;
+    background: linear-gradient(90deg, #fff, #9f7aea);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+}
+
+.detail-rating {
+    background: rgba(255, 255, 255, 0.1);
+    padding: 0.5rem 1rem;
+    border-radius: 50px;
+    display: flex;
+    align-items: center;
+    backdrop-filter: blur(5px);
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.3);
+}
+
+.rating-value {
+    font-size: 1.5rem;
+    font-weight: 700;
+    color: var(--border-accent);
+}
+
+.rating-max {
+    font-size: 1rem;
+    opacity: 0.7;
+    margin-left: 2px;
+}
+
+.detail-meta {
+    display: flex;
+    gap: 0.5rem;
+    margin-bottom: 1.5rem;
+    color: rgba(255, 255, 255, 0.9);
+    font-size: 1.1rem;
+}
+
+.meta-item {
+    color: rgba(255, 255, 255, 0.9);
+}
+
+.meta-separator {
+    color: rgba(255, 255, 255, 0.5);
+}
+
+.detail-actions {
+    display: flex;
+    gap: 1rem;
+    margin-bottom: 2rem;
+}
+
+.play-btn, .detail-actions .watchlist-btn {
+    padding: 0.8rem 1.5rem;
+    border-radius: 50px;
+    border: none;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 1rem;
+}
+
+.play-btn {
+    background: var(--gradient-primary);
+    color: white;
+}
+
+.play-btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 5px 15px rgba(102, 126, 234, 0.5);
+}
+
+.detail-actions .watchlist-btn {
+    background: rgba(255, 255, 255, 0.1);
+    color: white;
+    border: 1px solid rgba(255, 255, 255, 0.4);
+    backdrop-filter: blur(5px);
+}
+
+.detail-actions .watchlist-btn:hover {
+    background: rgba(255, 255, 255, 0.2);
+    transform: translateY(-2px);
+}
+
+.detail-actions .watchlist-btn.in-watchlist {
+    background: var(--gradient-primary);
+    border-color: var(--border-accent);
+}
+
+.detail-section {
+    margin-bottom: 2rem;
+    background: rgba(0, 0, 0, 0.3);
+    padding: 1.5rem;
+    border-radius: 10px;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    margin-top: 0.5rem;
+}
+
+.section-title {
+    font-size: 1.4rem;
+    margin-top: 0;
+    margin-bottom: 0.8rem;
+    color: #9f7aea;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    padding-bottom: 0.5rem;
+    font-weight: 600;
+}
+
+.detail-overview {
+    line-height: 1.7;
+    margin-bottom: 0;
+    color: rgba(255, 255, 255, 0.9);
+    font-size: 1.05rem;
+    max-width: 900px;
+}
+
+.detail-additional {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: 1.5rem;
+    margin-top: 1rem;
+}
+
+.detail-stat {
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+}
+
+.stat-label {
+    font-size: 0.9rem;
+    color: rgba(255, 255, 255, 0.6);
+    margin-bottom: 0.3rem;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+}
+
+.stat-value {
+    font-size: 1.1rem;
+    font-weight: 600;
+    color: white;
+}
+
+@media (max-width: 768px) {
+    .detail-content-wrapper {
+        flex-direction: column;
+        padding: 2rem 5%;
+    }
+    
+    .detail-poster {
+        width: 220px;
+        height: 330px;
+        margin: 0 auto;
+    }
+    
+    .detail-header {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 1rem;
+    }
+    
+    .detail-title {
+        font-size: 2rem;
+    }
+    
+    .detail-additional {
+        grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    }
+}
+
+/* ============================================================
+   WATCHLIST STYLES
+   ============================================================ */
+.watchlist-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+    gap: 25px;
+    padding: 1rem 0;
+}
+
+.movie-card {
+    background: var(--card-gradient);
+    border: 1px solid var(--border-color);
+    border-radius: 15px;
+    overflow: hidden;
+    transition: all var(--transition-normal);
+    position: relative;
+    cursor: pointer;
+    box-shadow: 0 5px 15px rgba(0, 0, 0, 0.3);
+}
+
+.movie-card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 10px 25px rgba(102, 126, 234, 0.4);
+    border-color: var(--border-accent);
+}
+
+.movie-poster {
+    height: 200px;
+    background-size: cover;
+    background-position: center;
+    border-bottom: 1px solid var(--border-color);
+    position: relative;
+}
+
+.movie-type-badge {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    background: rgba(0, 0, 0, 0.7);
+    color: white;
+    padding: 5px 10px;
+    border-radius: 15px;
+    font-size: 12px;
+    font-weight: bold;
+}
+
+.movie-card-content {
+    padding: 15px;
+}
+
+.movie-title {
+    font-size: 18px;
+    margin-bottom: 10px;
+    color: var(--text-primary);
+}
+
+.movie-meta {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 15px;
+    font-size: 12px;
+    color: var(--text-muted);
+}
+
+.remove-from-watchlist-btn {
+    width: 48%;
+    padding: 8px;
+    background: rgba(255, 0, 0, 0.7);
+    color: white;
+    border: none;
+    border-radius: 5px;
+    cursor: pointer;
+    transition: background var(--transition-fast);
+    margin-right: 2%;
+}
+
+.remove-from-watchlist-btn:hover {
+    background: rgba(255, 0, 0, 0.9);
+}
+
+.view-details-btn {
+    width: 48%;
+    padding: 8px;
+    background: var(--gradient-primary);
+    color: white;
+    border: none;
+    border-radius: 5px;
+    cursor: pointer;
+    transition: all var(--transition-fast);
+}
+
+.view-details-btn:hover {
+    opacity: 0.9;
+    transform: scale(1.05);
+}

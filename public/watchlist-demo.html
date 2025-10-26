@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MovieSphere - Enhanced Watchlist Demo</title>
+    <link rel="stylesheet" href="/css/styles.css">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        /* Enhanced Watchlist Styles */
+        .watchlist-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+            gap: 25px;
+            padding: 1rem 0;
+        }
+
+        .movie-card {
+            background: linear-gradient(145deg, #1a1f3a, #0f1123);
+            border: 1px solid #2d3561;
+            border-radius: 15px;
+            overflow: hidden;
+            transition: all 0.3s ease;
+            position: relative;
+            cursor: pointer;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.3);
+        }
+
+        .movie-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 25px rgba(102, 126, 234, 0.4);
+            border-color: #9f7aea;
+        }
+
+        .movie-poster {
+            height: 200px;
+            background-size: cover;
+            background-position: center;
+            border-bottom: 1px solid #2d3561;
+            position: relative;
+        }
+
+        .movie-type-badge {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            background: rgba(0, 0, 0, 0.7);
+            color: white;
+            padding: 5px 10px;
+            border-radius: 15px;
+            font-size: 12px;
+            font-weight: bold;
+        }
+
+        .movie-card-content {
+            padding: 15px;
+        }
+
+        .movie-title {
+            font-size: 18px;
+            margin-bottom: 10px;
+            color: white;
+        }
+
+        .movie-meta {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 15px;
+            font-size: 12px;
+            color: rgba(255, 255, 255, 0.7);
+        }
+
+        .remove-from-watchlist-btn {
+            width: 48%;
+            padding: 8px;
+            background: rgba(255, 0, 0, 0.7);
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: background 0.2s ease;
+            margin-right: 2%;
+        }
+
+        .remove-from-watchlist-btn:hover {
+            background: rgba(255, 0, 0, 0.9);
+        }
+
+        .view-details-btn {
+            width: 48%;
+            padding: 8px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .view-details-btn:hover {
+            opacity: 0.9;
+            transform: scale(1.05);
+        }
+    </style>
+</head>
+<body>
+    <!-- Header -->
+    <header>
+        <div class="header-content">
+            <a href="/index.html" class="logo">✦ MOVIESPHERE</a>
+
+            <nav id="mainNav">
+                <a href="/index.html">Discover</a>
+                <a href="/genres.html">Genres</a>
+                <a href="/watchlist-demo.html" class="active">Watchlist</a>
+            </nav>
+
+            <div class="search-container">
+                <input type="text" class="search-bar" id="searchInput" placeholder="Search movies & TV shows...">
+                <span class="search-icon">🔍</span>
+            </div>
+
+            <div id="userSection">
+                <div class="user-menu">
+                    <span class="username">Demo User</span>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <main>
+        <section class="section">
+            <div class="section-header">
+                <h3>My Watchlist</h3>
+            </div>
+
+            <!-- Watchlist Grid -->
+            <div class="watchlist-grid" id="watchlistGrid">
+                <!-- Content will be dynamically generated -->
+            </div>
+
+            <!-- Empty watchlist message -->
+            <div id="emptyWatchlistMessage" style="display: none;" class="empty-message">
+                <p>Your watchlist is empty. Add some movies or TV shows!</p>
+            </div>
+        </section>
+    </main>
+
+    <footer>
+        <div class="footer-content">
+            <div class="footer-section">
+                <h4>About MovieSphere</h4>
+                <p>Your personal movie and TV show companion. Discover, track, and enjoy your favorite content all in one place.</p>
+            </div>
+            <div class="footer-section">
+                <h4>Quick Links</h4>
+                <ul>
+                    <li><a href="/index.html">Home</a></li>
+                    <li><a href="/watchlist-demo.html">Watchlist</a></li>
+                </ul>
+            </div>
+            <div class="footer-section">
+                <h4>Legal</h4>
+                <ul>
+                    <li><a href="#">Terms of Service</a></li>
+                    <li><a href="#">Privacy Policy</a></li>
+                </ul>
+            </div>
+        </div>
+        <div class="footer-bottom">
+            <p>&copy; 2023 MovieSphere. All rights reserved.</p>
+        </div>
+    </footer>
+
+    <!-- Scripts -->
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            // Sample watchlist data
+            const watchlistItems = [
+                { contentId: 550, contentType: 'movie', title: 'Fight Club', posterPath: '/pB8BM7pdSp6B6Ih7QZ4DrQ3PmJK.jpg', addedAt: new Date() },
+                { contentId: 238, contentType: 'movie', title: 'The Godfather', posterPath: '/3bhkrj58Vtu7enYsRolD1fZdja1.jpg', addedAt: new Date() },
+                { contentId: 680, contentType: 'movie', title: 'Pulp Fiction', posterPath: '/d5iIlFn5s0ImszYzBPb8JPIfbXD.jpg', addedAt: new Date() },
+                { contentId: 13, contentType: 'tv', title: 'Breaking Bad', posterPath: '/ggFHVNu6YYI5L9pCfOacjizRGt.jpg', addedAt: new Date() }
+            ];
+            
+            const watchlistGrid = document.getElementById('watchlistGrid');
+            const emptyMessage = document.getElementById('emptyWatchlistMessage');
+            
+            // Display watchlist items
+            if (watchlistItems.length === 0) {
+                emptyMessage.style.display = 'block';
+            } else {
+                emptyMessage.style.display = 'none';
+                
+                watchlistItems.forEach(item => {
+                    const movieCard = document.createElement('div');
+                    movieCard.className = 'movie-card';
+                    movieCard.setAttribute('data-id', item.contentId);
+                    movieCard.setAttribute('data-type', item.contentType);
+
+                    const posterUrl = item.posterPath ? `https://image.tmdb.org/t/p/w500${item.posterPath}` : 'https://via.placeholder.com/200x300?text=No+Image';
+                    const typeIcon = item.contentType === 'movie' ? '🎬' : '📺';
+                    const typeLabel = item.contentType === 'movie' ? 'Movie' : 'TV Show';
+
+                    movieCard.innerHTML = `
+                        <div class="movie-poster" style="background-image: url(${posterUrl});">
+                            <div class="movie-type-badge">${typeIcon} ${typeLabel}</div>
+                        </div>
+                        <div class="movie-card-content">
+                            <h4 class="movie-title">${item.title}</h4>
+                            <div class="movie-meta">
+                                <span class="added-date">Added: ${new Date(item.addedAt).toLocaleDateString()}</span>
+                            </div>
+                            <button class="remove-from-watchlist-btn" data-content-id="${item.contentId}" data-content-type="${item.contentType}">Remove</button>
+                            <button class="view-details-btn" data-content-id="${item.contentId}" data-content-type="${item.contentType}">View Details</button>
+                        </div>
+                    `;
+                    watchlistGrid.appendChild(movieCard);
+
+                    // Make the entire card clickable to go to details
+                    movieCard.addEventListener('click', (event) => {
+                        // Don't navigate if clicking on the remove button
+                        if (!event.target.classList.contains('remove-from-watchlist-btn')) {
+                            alert(`Navigating to details page for: ${item.title}`);
+                            // In a real implementation, this would navigate to the details page:
+                            // window.location.href = `movie-details.html?type=${item.contentType}&id=${item.contentId}`;
+                        }
+                    });
+
+                    // Add specific click handler for the view details button
+                    movieCard.querySelector('.view-details-btn').addEventListener('click', (event) => {
+                        event.stopPropagation(); // Prevent the card click event
+                        alert(`Navigating to details page for: ${item.title}`);
+                        // In a real implementation, this would navigate to the details page:
+                        // window.location.href = `movie-details.html?type=${item.contentType}&id=${item.contentId}`;
+                    });
+                    
+                    // Add click handler for the remove button
+                    movieCard.querySelector('.remove-from-watchlist-btn').addEventListener('click', (event) => {
+                        event.stopPropagation(); // Prevent the card click event
+                        movieCard.remove(); // Remove the card from the DOM
+                        
+                        // Check if watchlist is now empty
+                        if (watchlistGrid.children.length === 0) {
+                            emptyMessage.style.display = 'block';
+                        }
+                    });
+                });
+            }
+        });
+    </script>
+</body>
+</html>

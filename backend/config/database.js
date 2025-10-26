@@ -33,8 +33,9 @@ const connectDatabase = async () => {
 
   } catch (error) {
     console.error('❌ Error connecting to MongoDB:', error.message);
-    console.error('Stack:', error.stack);
-    process.exit(1); // Exit process with failure
+    console.error('⚠️  Server will continue without database connection');
+    console.error('⚠️  Some features may not work properly');
+    // Don't exit the process, let the server continue
   }
 };
 

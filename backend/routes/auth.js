@@ -105,6 +105,15 @@ router.post('/signup', async (req, res) => {
 
   } catch (error) {
     console.error('Signup error:', error);
+    
+    // Check if it's a database connection error
+    if (error.name === 'MongooseServerSelectionError' || error.message.includes('ECONNREFUSED')) {
+      return res.status(503).json({
+        success: false,
+        message: 'Database connection failed. Please contact support or try again later.'
+      });
+    }
+    
     res.status(500).json({
       success: false,
       message: 'Error creating account. Please try again.'

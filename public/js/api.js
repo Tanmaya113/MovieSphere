@@ -4,43 +4,79 @@
  */
 
 // Configuration
-const API_BASE_URL = window.location.origin + '/api';
-const TMDB_API_KEY = 'be5b75f680c7f0975e774df0a29c0cb6'; // Public key from existing code
+// Use relative base so it works in dev (localhost) and production (same-origin)
+const API_BASE_URL = '/api';
+const TMDB_API_KEY = '25c9a50c497653afc9ac6df20433c5a8';
 const TMDB_BASE_URL = 'https://api.themoviedb.org/3';
 const TMDB_IMAGE_BASE = 'https://image.tmdb.org/t/p';
+
+
 
 // ============================================================
 // HELPER FUNCTIONS
 // ============================================================
 
 /**
+ * TMDb API call wrapper
+ */
+async function tmdbApiCall(endpoint, params = {}) {
+  try {
+    const queryParams = new URLSearchParams({ api_key: TMDB_API_KEY, ...params }).toString();
+    const url = `${TMDB_BASE_URL}${endpoint}?${queryParams}`;
+
+    const response = await fetch(url);
+    
+    const data = await response.json();
+    
+    if (!response.ok) {
+      console.error('TMDb API Error:', data);
+      throw new Error(data.status_message || data.message || 'Error fetching data from TMDb');
+    }
+    
+    return data;
+  } catch (error) {
+    console.error('TMDb API Call Error:', error);
+    throw error;
+  }
+}
+
+/**
  * Generic API call wrapper with error handling
  */
 async function apiCall(url, options = {}) {
   try {
-    const response = await fetch(url, {
-      ...options,
-      credentials: 'include', // Include cookies for authentication
+    console.log(`API Call: ${url}`);
+    // Ensure cookies (httpOnly JWT) are included and JSON headers are set by default
+    const finalOptions = {
+      credentials: 'include',
       headers: {
         'Content-Type': 'application/json',
-        ...options.headers
-      }
-    });
-
-    const data = await response.json();
+        ...(options.headers || {})
+      },
+      ...options
+    };
+    const response = await fetch(url, finalOptions);
+    
+    const data = await response.text(); // Read as text initially
 
     if (!response.ok) {
-      // Handle 401 Unauthorized
-      if (response.status === 401 && !url.includes('/auth/login') && !url.includes('/auth/signup')) {
-        // Redirect to login for protected routes
-        if (window.location.pathname !== '/login.html') {
-          window.location.href = '/login.html?redirect=' + encodeURIComponent(window.location.pathname);
-        }
+      console.error('API Error Response:', data); // Log the raw response
+      let errorMessage = `Request failed with status ${response.status}`;
+      try {
+        const errorJson = JSON.parse(data);
+        errorMessage = errorJson.message || errorMessage;
+      } catch (e) {
+        // If it's not JSON, use the raw text as the message
+        errorMessage = data || errorMessage;
       }
-      throw new Error(data.message || 'Request failed');
+      throw new Error(errorMessage);
     }
 
-    return data;
+    try {
+      return JSON.parse(data); // Try to parse as JSON if response was OK
+    } catch (e) {
+      throw new Error('Invalid JSON response from API');
+    }
   } catch (error) {
     console.error('API Error:', error);
     throw error;
@@ -192,39 +228,31 @@ const UserAPI = {
 // ============================================================
 
 const WatchlistAPI = {
-  /**
-   * Add to watchlist
-   */
-  async add(contentId, contentType, title, posterPath) {
-    return apiCall(`${API_BASE_URL}/watchlist`, {
-      method: 'POST',
-      body: JSON.stringify({ contentId, contentType, title, posterPath })
-    });
-  },
+    async add(contentType, contentId, title, posterPath) {
+        return apiCall(`${API_BASE_URL}/watchlist`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({ contentId, contentType, title, posterPath }),
+        });
+    },
 
-  /**
-   * Get user's watchlist
-   */
-  async get(type = 'all', sort = 'recent') {
-    const params = new URLSearchParams({ type, sort });
-    return apiCall(`${API_BASE_URL}/watchlist?${params}`);
-  },
+    async remove(contentType, contentId) {
+        return apiCall(`${API_BASE_URL}/watchlist/${contentType}/${contentId}`, {
+            method: 'DELETE',
+        });
+    },
 
-  /**
-   * Check if content is in watchlist
-   */
-  async check(contentType, contentId) {
-    return apiCall(`${API_BASE_URL}/watchlist/check/${contentType}/${contentId}`);
-  },
+    async getWatchlist() {
+        const res = await apiCall(`${API_BASE_URL}/watchlist`);
+        // Normalize to array for consumers
+        return Array.isArray(res) ? res : (res && res.watchlist) || [];
+    },
 
-  /**
-   * Remove from watchlist
-   */
-  async remove(contentType, contentId) {
-    return apiCall(`${API_BASE_URL}/watchlist/${contentType}/${contentId}`, {
-      method: 'DELETE'
-    });
-  }
+    async check(contentType, contentId) {
+        return apiCall(`${API_BASE_URL}/watchlist/check/${contentType}/${contentId}`);
+    },
 };
 
 // ============================================================
@@ -328,20 +356,29 @@ const RecommendationsAPI = {
 // TMDB API
 // ============================================================
 
+// TMDb API
 const TMDbAPI = {
+  // Expose the access token, base URL and image base URL for direct API calls
+
+  BASE_URL: TMDB_BASE_URL,
+  IMAGE_BASE: TMDB_IMAGE_BASE,
+  tmdbApiCall: tmdbApiCall,
+  
   /**
    * Get trending content
    */
-  async getTrending(mediaType = 'all', timeWindow = 'week') {
-    const response = await fetch(
-      `${TMDB_BASE_URL}/trending/${mediaType}/${timeWindow}?api_key=${TMDB_API_KEY}`
-    );
-    const data = await response.json();
-
-    return data.results.map(item => {
-      const type = item.media_type || mediaType;
-      return normalizeContent(item, type);
-    });
+  async getTrending(mediaType = 'all', timeWindow = 'week', page = 1) {
+    try {
+      const data = await tmdbApiCall(`/trending/${mediaType}/${timeWindow}`, { page });
+      
+      return data.results.map(item => {
+        const type = item.media_type || mediaType;
+        return normalizeContent(item, type);
+      });
+    } catch (error) {
+      console.error('Error getting trending content:', error);
+      return [];
+    }
   },
 
   /**
@@ -349,11 +386,15 @@ const TMDbAPI = {
    */
   async getDetails(contentType, contentId) {
     const endpoint = contentType === 'movie' ? 'movie' : 'tv';
-    const response = await fetch(
-      `${TMDB_BASE_URL}/${endpoint}/${contentId}?api_key=${TMDB_API_KEY}&append_to_response=credits,videos,recommendations,similar`
-    );
-    const data = await response.json();
-    return normalizeContent(data, contentType);
+    try {
+      const data = await tmdbApiCall(`/${endpoint}/${contentId}`, {
+        append_to_response: 'credits,videos,recommendations,similar'
+      });
+      return normalizeContent(data, contentType);
+    } catch (error) {
+      console.error('Error getting content details:', error);
+      return null;
+    }
   },
 
   /**
@@ -361,16 +402,20 @@ const TMDbAPI = {
    */
   async search(query, mediaType = 'multi') {
     const endpoint = mediaType === 'multi' ? 'multi' : (mediaType === 'movie' ? 'movie' : 'tv');
-    const response = await fetch(
-      `${TMDB_BASE_URL}/search/${endpoint}?api_key=${TMDB_API_KEY}&query=${encodeURIComponent(query)}`
-    );
-    const data = await response.json();
+    try {
+      const data = await tmdbApiCall(`/search/${endpoint}`, {
+        query: query
+      });
 
-    return data.results.map(item => {
-      const type = item.media_type || mediaType;
-      if (type !== 'movie' && type !== 'tv') return null; // Skip person results
-      return normalizeContent(item, type);
-    }).filter(Boolean);
+      return data.results.map(item => {
+        const type = item.media_type || mediaType;
+        if (type !== 'movie' && type !== 'tv') return null; // Skip person results
+        return normalizeContent(item, type);
+      }).filter(Boolean);
+    } catch (error) {
+      console.error('Error searching content:', error);
+      return [];
+    }
   },
 
   /**
@@ -378,11 +423,13 @@ const TMDbAPI = {
    */
   async getRecommendations(contentType, contentId) {
     const endpoint = contentType === 'movie' ? 'movie' : 'tv';
-    const response = await fetch(
-      `${TMDB_BASE_URL}/${endpoint}/${contentId}/recommendations?api_key=${TMDB_API_KEY}`
-    );
-    const data = await response.json();
-    return data.results.map(item => normalizeContent(item, contentType));
+    try {
+      const data = await tmdbApiCall(`/${endpoint}/${contentId}/recommendations`);
+      return data.results.map(item => normalizeContent(item, contentType));
+    } catch (error) {
+      console.error('Error getting recommendations:', error);
+      return [];
+    }
   },
 
   /**
@@ -390,11 +437,13 @@ const TMDbAPI = {
    */
   async getSimilar(contentType, contentId) {
     const endpoint = contentType === 'movie' ? 'movie' : 'tv';
-    const response = await fetch(
-      `${TMDB_BASE_URL}/${endpoint}/${contentId}/similar?api_key=${TMDB_API_KEY}`
-    );
-    const data = await response.json();
-    return data.results.map(item => normalizeContent(item, contentType));
+    try {
+      const data = await tmdbApiCall(`/${endpoint}/${contentId}/similar`);
+      return data.results.map(item => normalizeContent(item, contentType));
+    } catch (error) {
+      console.error('Error getting similar content:', error);
+      return [];
+    }
   },
 
   /**
@@ -402,11 +451,13 @@ const TMDbAPI = {
    */
   async getGenres(mediaType = 'movie') {
     const endpoint = mediaType === 'movie' ? 'movie' : 'tv';
-    const response = await fetch(
-      `${TMDB_BASE_URL}/genre/${endpoint}/list?api_key=${TMDB_API_KEY}`
-    );
-    const data = await response.json();
-    return data.genres;
+    try {
+      const data = await tmdbApiCall(`/genre/${endpoint}/list`);
+      return data.genres;
+    } catch (error) {
+      console.error('Error getting genres:', error);
+      return [];
+    }
   },
 
   /**
@@ -414,11 +465,17 @@ const TMDbAPI = {
    */
   async discoverByGenre(mediaType, genreId, page = 1) {
     const endpoint = mediaType === 'movie' ? 'movie' : 'tv';
-    const response = await fetch(
-      `${TMDB_BASE_URL}/discover/${endpoint}?api_key=${TMDB_API_KEY}&with_genres=${genreId}&page=${page}&sort_by=popularity.desc`
-    );
-    const data = await response.json();
-    return data.results.map(item => normalizeContent(item, mediaType));
+    try {
+      const data = await tmdbApiCall(`/discover/${endpoint}`, {
+        with_genres: genreId,
+        page: page,
+        sort_by: 'popularity.desc'
+      });
+      return data.results.map(item => normalizeContent(item, mediaType));
+    } catch (error) {
+      console.error('Error discovering by genre:', error);
+      return [];
+    }
   },
 
   /**
@@ -426,11 +483,13 @@ const TMDbAPI = {
    */
   async getPopular(mediaType = 'movie', page = 1) {
     const endpoint = mediaType === 'movie' ? 'movie' : 'tv';
-    const response = await fetch(
-      `${TMDB_BASE_URL}/${endpoint}/popular?api_key=${TMDB_API_KEY}&page=${page}`
-    );
-    const data = await response.json();
-    return data.results.map(item => normalizeContent(item, mediaType));
+    try {
+      const data = await tmdbApiCall(`/${endpoint}/popular`, { page: page });
+      return data.results.map(item => normalizeContent(item, mediaType));
+    } catch (error) {
+      console.error('Error getting popular content:', error);
+      return [];
+    }
   }
 };
 
@@ -564,3 +623,4 @@ window.API = {
   isLoggedIn,
   normalizeContent
 };
+

@@ -16,7 +16,7 @@
         }
 
         .auth-card {
-            background: linear-gradient(145deg, #1a1f3a to #0f1123);
+            background: linear-gradient(145deg, #1a1f3a, #0f1123);
             border: 1px solid #2d3561;
             border-radius: 20px;
             padding: 40px;
@@ -204,7 +204,7 @@
     <script src="/js/api.js"></script>
     <script src="/js/auth.js"></script>
     <script>
-        // Check if already logged in
+        // Check if already logged in - redirect to home if logged in
         AuthHelper.checkAuth(true);
 
         // Real-time validation

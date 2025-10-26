@@ -3,27 +3,38 @@
  * Shared logic for auth pages
  */
 
+ // Import API object
+
 /**
  * Check if user is authenticated and redirect if needed
  */
 async function checkAuth(redirectIfLoggedIn = false) {
-  const user = await API.Auth.getCurrentUser();
+  try {
+    const user = await window.API.Auth.getCurrentUser();
 
-  if (user && redirectIfLoggedIn) {
-    // User is logged in, redirect to home
-    const params = new URLSearchParams(window.location.search);
-    const redirect = params.get('redirect') || '/index.html';
-    window.location.href = redirect;
+
+
+    if (user && redirectIfLoggedIn) {
+      // User is logged in, redirect to home
+      const params = new URLSearchParams(window.location.search);
+      const redirect = params.get('redirect') || '/index.html';
+      console.log('User is logged in, redirecting to:', redirect);
+      window.location.href = redirect;
+      return null;
+    }
+
+    if (!user && !redirectIfLoggedIn) {
+      // User not logged in, redirect to login
+      console.log('User not logged in, redirecting to login');
+      window.location.href = '/login.html?redirect=' + encodeURIComponent(window.location.pathname);
+      return null;
+    }
+
+    return user;
+  } catch (error) {
+    console.error('Auth check error:', error);
     return null;
   }
-
-  if (!user && !redirectIfLoggedIn) {
-    // User not logged in, redirect to login
-    window.location.href = '/login.html?redirect=' + encodeURIComponent(window.location.pathname);
-    return null;
-  }
-
-  return user;
 }
 
 /**

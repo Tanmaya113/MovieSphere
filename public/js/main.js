@@ -1,8 +1,17 @@
-const API_KEY = '58c6e0f50e114a9ed31c9e0a5865f12c'; // Replace with your TMDb API key
+// Constants
+const API_KEY = "58c6e0f50e114a9ed31c9e0a5865f12c"; // Replace with your actual TMDb API key
 const BASE_URL = 'https://api.themoviedb.org/3';
 const IMAGE_BASE_URL = 'https://image.tmdb.org/t/p/w500';
 
 document.addEventListener('DOMContentLoaded', () => {
+
+    // Ensure currentUser is available globally across pages
+    if (typeof window.currentUser === 'undefined') {
+        API.Auth.getCurrentUser()
+            .then(u => { window.currentUser = u; })
+            .catch(() => { window.currentUser = null; });
+    }
+
     // Highlight active navigation link
     const navLinks = document.querySelectorAll('nav a');
     if (navLinks.length > 0) {
@@ -20,63 +29,177 @@ document.addEventListener('DOMContentLoaded', () => {
             const isGenresPage = section.closest('main').querySelector('.hero h2').textContent === 'Explore by Genre';
             const container = isGenresPage ? section.querySelector('.genres-grid') : section.querySelector('.movies-masonry');
             if (container) {
-                const endpoint = isGenresPage ? `${BASE_URL}/genre/movie/list?api_key=${API_KEY}` : `${BASE_URL}/trending/movie/week?api_key=${API_KEY}`;
-                fetch(endpoint)
-                    .then(response => {
-                        if (!response.ok) throw new Error('Network response was not okay');
-                        return response.json();
-                    })
-                    .then(data => {
-                        if (isGenresPage) {
-                            const genresGrid = document.getElementById('genresGrid');
-                            fetch(`${BASE_URL}/genre/movie/list?api_key=${API_KEY}`)
-                                .then(response => response.json())
-                                .then(genresData => {
-                                    const genres = genresData.genres.slice(0, 6); // Limit to 6 genres
-                                    genres.forEach(genre => {
-                                        fetch(`${BASE_URL}/discover/movie?api_key=${API_KEY}&with_genres=${genre.id}&sort_by=popularity.desc`)
-                                            .then(response => response.json())
-                                            .then(movieData => {
-                                                const randomMovie = movieData.results[Math.floor(Math.random() * movieData.results.length)];
-                                                const posterPath = randomMovie.poster_path ? `${IMAGE_BASE_URL}${randomMovie.poster_path}` : `${IMAGE_BASE_URL}/default.jpg`;
-                                                const genreCard = document.createElement('div');
-                                                genreCard.className = 'genre-card';
-                                                genreCard.setAttribute('data-genre-id', genre.id);
-                                                genreCard.innerHTML = `
-                                                    <div class="genre-poster" style="background-image: url(${posterPath});"></div>
-                                                    <h4>${genre.name}</h4>
-                                                `;
-                                                genresGrid.appendChild(genreCard);
-                                            })
-                                            .catch(err => console.error(`Error fetching movies for genre preview ${genre.name}:`, err));
-                                    });
 
-                                    // Add click event to genre cards
-                                    genresGrid.addEventListener('click', (event) => {
-                                        const genreCard = event.target.closest('.genre-card');
-                                        if (genreCard) {
-                                            const genreId = genreCard.getAttribute('data-genre-id');
-                                            displayGenreMovies(genreId);
-                                        }
+                if (isGenresPage) {
+                    // For genres page, use centralized TMDb client
+                    (async () => {
+                        try {
+                            const genres = await API.TMDb.getGenres('movie');
+                            const genresGrid = document.getElementById('genresGrid');
+                            if (!genresGrid) return;
+
+                            genresGrid.innerHTML = '';
+                            const genresToShow = genres.slice(0, 12);
+
+                            const cards = await Promise.all(genresToShow.map(async (genre) => {
+                                try {
+                                    const movies = await API.TMDb.discoverByGenre('movie', genre.id, 1);
+                                    const randomMovie = movies[Math.floor(Math.random() * Math.max(movies.length, 1))];
+                                    const posterPath = randomMovie && randomMovie.posterPath ? randomMovie.posterPath : '';
+                                    const posterUrl = posterPath ? `${IMAGE_BASE_URL}${posterPath}` : 'https://via.placeholder.com/200x300?text=No+Image';
+
+                                    const genreCard = document.createElement('div');
+                                    genreCard.className = 'genre-card';
+                                    genreCard.setAttribute('data-genre-id', genre.id);
+                                    genreCard.innerHTML = `
+                                        <div class="genre-poster" style="background-image: url(${posterUrl});">
+                                            <div class="genre-overlay"><span>${genre.name}</span></div>
+                                        </div>
+                                    `;
+                                    genreCard.addEventListener('click', () => {
+                                        window.location.href = `/genures.html?id=${genre.id}&name=${encodeURIComponent(genre.name)}`;
                                     });
-                                })
-                                .catch(error => console.error('Error fetching genres:', error));
-                        } else {
-                            data.results.slice(0, 12).forEach(movie => {
-                                const movieCard = document.createElement('div');
-                                movieCard.className = 'movie-card';
-                                movieCard.setAttribute('data-movie-id', movie.id);
-                                const posterPath = movie.poster_path ? `${IMAGE_BASE_URL}${movie.poster_path}` : `${IMAGE_BASE_URL}/default.jpg`;
-                                movieCard.innerHTML = `
-                                    <div class="movie-poster" style="background-image: url(${posterPath});"></div>
-                                    <h4>${movie.title}</h4>
-                                    <span class="rating">★ ${movie.vote_average.toFixed(1)}</span>
-                                `;
-                                container.appendChild(movieCard);
-                            });
+                                    return genreCard;
+                                } catch (e) {
+                                    console.error(`Error fetching movies for genre preview ${genre.name}:`, e);
+                                    const fallback = document.createElement('div');
+                                    fallback.className = 'genre-card';
+                                    fallback.setAttribute('data-genre-id', genre.id);
+                                    fallback.innerHTML = `
+                                        <div class="genre-poster" style="background-image: url(https://via.placeholder.com/200x300?text=No+Image);">
+                                            <div class="genre-overlay"><span>${genre.name}</span></div>
+                                        </div>
+                                    `;
+                                    fallback.addEventListener('click', () => {
+                                        window.location.href = `/genures.html?id=${genre.id}&name=${encodeURIComponent(genre.name)}`;
+                                    });
+                                    return fallback;
+                                }
+                            }));
+
+                            cards.forEach(card => genresGrid.appendChild(card));
+
+                            // If arriving with a genre id in URL, show its movies
+                            const params = new URLSearchParams(window.location.search);
+                            const genreId = params.get('id');
+                            if (genreId) {
+                                displayGenreMovies(genreId);
+                            }
+                        } catch (error) {
+                            console.error('Error loading genres:', error);
                         }
-                    })
-                    .catch(error => console.error('Error fetching data:', error));
+                    })();
+                } else {
+                    // For non-genre pages, use TMDb API directly
+                    const sectionTitle = section.querySelector('h3').textContent.toLowerCase();
+                    
+                    if (sectionTitle.includes('trending')) {
+                         // Load trending content
+                         fetch(`${BASE_URL}/trending/all/week?api_key=${API_KEY}`)
+                             .then(response => response.json())
+                             .then(data => {
+                                 if (data && data.results && data.results.length > 0) {
+                                     const trendingItems = data.results.slice(0, 12);
+                                     trendingItems.forEach(item => {
+                                         const movieCard = document.createElement('div');
+                                         movieCard.className = 'movie-card';
+                                         movieCard.setAttribute('data-movie-id', item.id);
+                                         movieCard.setAttribute('data-type', item.media_type || 'movie');
+                                         
+                                         const title = item.title || item.name;
+                                         const voteAverage = item.vote_average || 0;
+                                         const posterPath = item.poster_path ? `${IMAGE_BASE_URL}${item.poster_path}` : `${IMAGE_BASE_URL}/default.jpg`;
+                                         
+                                         movieCard.innerHTML = `
+                                             <div class="movie-poster" style="background-image: url(${posterPath});"></div>
+                                             <h4>${title}</h4>
+                                             <span class="rating">★ ${voteAverage.toFixed(1)}</span>
+                                         `;
+                                         
+                                         // Make the card clickable
+                                         movieCard.addEventListener('click', () => {
+                                             const contentType = item.media_type || 'movie';
+                                             window.location.href = `/movie-details.html?type=${contentType}&id=${item.id}`;
+                                         });
+                                         
+                                         container.appendChild(movieCard);
+                                     });
+                                 }
+                             })
+                             .catch(error => {
+                                 console.error('Error loading trending content:', error);
+                                 container.innerHTML = `<p class="error-message">Failed to load trending content. Please try again later.</p>`;
+                             });
+                    } else if (sectionTitle.includes('tv') || sectionTitle.includes('shows')) {
+                         // Load TV shows
+                         fetch(`${BASE_URL}/trending/tv/day?api_key=${API_KEY}`)
+                             .then(response => response.json())
+                             .then(data => {
+                                 if (data && data.results && data.results.length > 0) {
+                                     const tvShows = data.results.slice(0, 10);
+                                     tvShows.forEach(show => {
+                                         const movieCard = document.createElement('div');
+                                         movieCard.className = 'movie-card';
+                                         movieCard.setAttribute('data-movie-id', show.id);
+                                         movieCard.setAttribute('data-type', 'tv');
+                                         
+                                         const posterPath = show.poster_path ? `${IMAGE_BASE_URL}${show.poster_path}` : `${IMAGE_BASE_URL}/default.jpg`;
+                                         
+                                         movieCard.innerHTML = `
+                                             <div class="movie-poster" style="background-image: url(${posterPath});"></div>
+                                             <h4>${show.name}</h4>
+                                             <span class="rating">★ ${show.vote_average.toFixed(1)}</span>
+                                         `;
+                                         
+                                         // Make the card clickable
+                                         movieCard.addEventListener('click', () => {
+                                             window.location.href = `/movie-details.html?type=tv&id=${show.id}`;
+                                         });
+                                         
+                                         container.appendChild(movieCard);
+                                     });
+                                 }
+                             })
+                             .catch(error => {
+                                 console.error('Error loading TV shows:', error);
+                                 container.innerHTML = `<p class="error-message">Failed to load TV shows. Please try again later.</p>`;
+                             });
+                    } else {
+                         // Load movies (default)
+                         fetch(`${BASE_URL}/trending/movie/day?api_key=${API_KEY}`)
+                             .then(response => response.json())
+                             .then(data => {
+                                 if (data && data.results && data.results.length > 0) {
+                                     const movies = data.results.slice(0, 10);
+                                     movies.forEach(movie => {
+                                         const movieCard = document.createElement('div');
+                                         movieCard.className = 'movie-card';
+                                         movieCard.setAttribute('data-movie-id', movie.id);
+                                         movieCard.setAttribute('data-type', 'movie');
+                                         
+                                         const posterPath = movie.poster_path ? `${IMAGE_BASE_URL}${movie.poster_path}` : `${IMAGE_BASE_URL}/default.jpg`;
+                                         
+                                         movieCard.innerHTML = `
+                                             <div class="movie-poster" style="background-image: url(${posterPath});"></div>
+                                             <h4>${movie.title}</h4>
+                                             <span class="rating">★ ${movie.vote_average.toFixed(1)}</span>
+                                         `;
+                                         
+                                         // Make the card clickable
+                                         movieCard.addEventListener('click', () => {
+                                             window.location.href = `/movie-details.html?type=movie&id=${movie.id}`;
+                                         });
+                                         
+                                         container.appendChild(movieCard);
+                                     });
+                                 }
+                             })
+                             .catch(error => {
+                                 console.error('Error loading movies:', error);
+                                 container.innerHTML = `<p class="error-message">Failed to load movies. Please try again later.</p>`;
+                             });
+                    }
+                }
             }
         });
     }
@@ -130,12 +253,17 @@ document.addEventListener('DOMContentLoaded', () => {
 
             // Step 3: Fetch recommendations and similar movies for each seed
             const fetchPromises = [];
+            const options = {
+                headers: {
+                    'Authorization': `Bearer ${API.TMDb.accessToken}`
+                }
+            };
             seedMovieIds.forEach(movieId => {
                 fetchPromises.push(
-                    fetch(`${BASE_URL}/movie/${movieId}/recommendations?api_key=${API_KEY}`).then(r => r.json())
+                    fetch(`${TMDB_BASE_URL}/movie/${movieId}/recommendations`, options).then(r => r.json())
                 );
                 fetchPromises.push(
-                    fetch(`${BASE_URL}/movie/${movieId}/similar?api_key=${API_KEY}`).then(r => r.json())
+                    fetch(`${TMDB_BASE_URL}/movie/${movieId}/similar`, options).then(r => r.json())
                 );
             });
 
@@ -186,6 +314,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     <h4>${movie.title}</h4>
                     <span class="rating">★ ${rating}</span>
                 `;
+                movieCard.setAttribute('data-type', 'movie');
                 recommendationsContainer.appendChild(movieCard);
             });
 
@@ -225,7 +354,7 @@ document.addEventListener('DOMContentLoaded', () => {
     fetchRecommendations();
 
     // Function to display movies for a selected genre
-    function displayGenreMovies(genreId) {
+    async function displayGenreMovies(genreId) {
         const genreMoviesSection = document.getElementById('genreMovies');
         const genreMoviesList = document.getElementById('genreMoviesList');
         const genresGrid = document.getElementById('genresGrid');
@@ -233,45 +362,46 @@ document.addEventListener('DOMContentLoaded', () => {
         genreMoviesSection.style.display = 'block';
         genresGrid.style.display = 'none';
 
-        fetch(`${BASE_URL}/discover/movie?api_key=${API_KEY}&with_genres=${genreId}&sort_by=popularity.desc`)
-            .then(response => {
-                if (!response.ok) throw new Error('Network response was not okay');
-                return response.json();
-            })
-            .then(data => {
-                genreMoviesList.innerHTML = '';
-                data.results.slice(0, 12).forEach(movie => {
-                    const movieCard = document.createElement('div');
-                    movieCard.className = 'movie-card';
-                    movieCard.setAttribute('data-movie-id', movie.id);
-                    const posterPath = movie.poster_path ? `${IMAGE_BASE_URL}${movie.poster_path}` : `${IMAGE_BASE_URL}/default.jpg`;
-                    movieCard.innerHTML = `
-                        <div class="movie-poster" style="background-image: url(${posterPath});"></div>
-                        <h4>${movie.title}</h4>
-                        <span class="rating">★ ${movie.vote_average.toFixed(1)}</span>
-                    `;
-                    genreMoviesList.appendChild(movieCard);
+        try {
+            const results = await API.TMDb.discoverByGenre('movie', genreId, 1);
+            genreMoviesList.innerHTML = '';
+            results.slice(0, 12).forEach(movie => {
+                const posterPath = movie.posterPath ? `${IMAGE_BASE_URL}${movie.posterPath}` : `${IMAGE_BASE_URL}/default.jpg`;
+                const rating = movie.voteAverage ? movie.voteAverage.toFixed(1) : 'N/A';
 
-                    // Add click event to redirect to movie details
-                    movieCard.addEventListener('click', () => {
-                        window.location.href = `movie-details.html?id=${movie.id}`;
-                    });
+                const card = document.createElement('div');
+                card.className = 'content-card';
+                card.setAttribute('data-movie-id', movie.id);
+                card.setAttribute('data-type', 'movie');
+                card.innerHTML = `
+                    <div class=\"card-poster\" style=\"background-image: url('${posterPath}')\">${(window.currentUser ? `<button class=\\\"watchlist-btn\\\" onclick=\\\"event.stopPropagation(); toggleWatchlist('movie', ${movie.id}, '${movie.title.replace(/'/g, "\\'")}', '${movie.posterPath || ''}', this)\\\">+</button>` : '')}</div>
+                    <div class=\"card-info\">
+                        <div class=\"card-title\">${movie.title}</div>
+                        <div class=\"card-meta\">
+                            <span class=\"rating-badge\">⭐ ${rating}</span>
+                            <span class=\"type-badge\">🎬 Movie</span>
+                        </div>
+                    </div>
+                `;
+                card.addEventListener('click', () => {
+                    window.location.href = `/movie-details.html?type=movie&id=${movie.id}`;
                 });
-
-                // Add back button functionality
-                const backButton = document.createElement('button');
-                backButton.textContent = 'Back to Genres';
-                backButton.className = 'back-button';
-                backButton.addEventListener('click', () => {
-                    genreMoviesSection.style.display = 'none';
-                    genresGrid.style.display = 'grid';
-                });
-                genreMoviesList.appendChild(backButton);
-            })
-            .catch(error => {
-                console.error('Error fetching genre movies:', error);
-                genreMoviesList.innerHTML = '<p>Error loading movies. Please try again later.</p>';
+                genreMoviesList.appendChild(card);
             });
+
+            // Add back button functionality
+            const backButton = document.createElement('button');
+            backButton.textContent = 'Back to Genres';
+            backButton.className = 'back-button';
+            backButton.addEventListener('click', () => {
+                genreMoviesSection.style.display = 'none';
+                genresGrid.style.display = 'grid';
+            });
+            genreMoviesList.appendChild(backButton);
+        } catch (error) {
+            console.error('Error fetching genre movies:', error);
+            genreMoviesList.innerHTML = '<p>Error loading movies. Please try again later.</p>';
+        }
     }
 
     // Search functionality with TMDb
@@ -281,22 +411,19 @@ document.addEventListener('DOMContentLoaded', () => {
             const searchTerm = searchBar.value.trim();
             const moviesMasonry = document.querySelector('.movies-masonry');
             if (searchTerm.length > 2 && moviesMasonry) {
-                fetch(`${BASE_URL}/search/movie?api_key=${API_KEY}&query=${encodeURIComponent(searchTerm)}`)
-                    .then(response => {
-                        if (!response.ok) throw new Error('Network response was not okay');
-                        return response.json();
-                    })
-                    .then(data => {
+                API.TMDb.search(searchTerm, 'movie')
+                    .then(results => {
                         moviesMasonry.innerHTML = '';
-                        data.results.slice(0, 8).forEach(movie => {
-                            const posterPath = movie.poster_path ? `${IMAGE_BASE_URL}${movie.poster_path}` : `${IMAGE_BASE_URL}/default.jpg`;
+                        results.slice(0, 8).forEach(movie => {
+                            const posterPath = movie.posterPath ? `${IMAGE_BASE_URL}${movie.posterPath}` : `${IMAGE_BASE_URL}/default.jpg`;
                             const movieCard = document.createElement('div');
                             movieCard.className = 'movie-card';
                             movieCard.setAttribute('data-movie-id', movie.id);
+                            movieCard.setAttribute('data-type', 'movie');
                             movieCard.innerHTML = `
                                 <div class="movie-poster" style="background-image: url(${posterPath});"></div>
                                 <h4>${movie.title}</h4>
-                                <span class="rating">★ ${movie.vote_average.toFixed(1)}</span>
+                                <span class="rating">★ ${movie.voteAverage ? movie.voteAverage.toFixed(1) : 'N/A'}</span>
                             `;
                             moviesMasonry.appendChild(movieCard);
                         });
@@ -311,8 +438,9 @@ document.addEventListener('DOMContentLoaded', () => {
         const card = event.target.closest('.movie-card, .genre-card');
         if (card) {
             const movieId = card.getAttribute('data-movie-id');
+            const contentType = card.getAttribute('data-type') || 'movie';
             if (movieId && !card.closest('#genreMovies')) {
-                window.location.href = `movie-details.html?id=${movieId}`;
+                window.location.href = `/movie-details.html?type=${contentType}&id=${movieId}`;
             }
         }
     });
@@ -333,3 +461,111 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 });
+
+// Go to details page
+function goToDetails(type, id) {
+    window.location.href = `/movie-details.html?type=${type}&id=${id}`;
+}
+
+// Toggle watchlist
+async function toggleWatchlist(contentType, contentId, title, posterPath, button) {
+    if (!window.currentUser) {
+        API.showToast('Please login to use watchlist', 'info');
+        return;
+    }
+
+    try {
+        // Normalize content type to required values
+        let finalType = (contentType === 'movie' || contentType === 'tv') ? contentType : 'movie';
+        const typeHolder = button && button.closest('[data-type]');
+        if (typeHolder) {
+            const dt = typeHolder.getAttribute('data-type');
+            if (dt === 'movie' || dt === 'tv') finalType = dt;
+        }
+
+        // Check current status
+        const status = await API.Watchlist.check(finalType, contentId);
+
+        if (status.inWatchlist) {
+            // Remove from watchlist
+            await API.Watchlist.remove(finalType, contentId);
+            button.textContent = '+';
+            button.classList.remove('in-watchlist');
+            API.showToast('Removed from watchlist', 'success');
+        } else {
+            // Add to watchlist
+            await API.Watchlist.add(finalType, contentId, title, posterPath);
+            button.textContent = '✓';
+            button.classList.add('in-watchlist');
+            API.showToast('Added to watchlist', 'success');
+
+            // Clear recommendation cache
+            await API.Recommendations.clearCache();
+        }
+    } catch (error) {
+        console.error('Watchlist toggle error:', error);
+        API.showToast('Error updating watchlist', 'error');
+    }
+}
+
+// Setup search
+function setupSearch() {
+    const searchInput = document.getElementById('searchInput');
+    const searchResults = document.getElementById('searchResults');
+
+    searchInput.addEventListener('input', (e) => {
+        const query = e.target.value.trim();
+
+        clearTimeout(searchTimeout);
+
+        if (query.length < 2) {
+            searchResults.classList.remove('show');
+            return;
+        }
+
+        searchTimeout = setTimeout(async () => {
+            try {
+                const results = await API.TMDb.search(query, 'multi');
+                renderSearchResults(results.slice(0, 8));
+            } catch (error) {
+                console.error('Search error:', error);
+            }
+        }, 300);
+    });
+
+    // Close search results when clicking outside
+    document.addEventListener('click', (e) => {
+        if (!e.target.closest('.search-container')) {
+            searchResults.classList.remove('show');
+        }
+    });
+}
+
+// Render search results
+function renderSearchResults(results) {
+    const searchResults = document.getElementById('searchResults');
+
+    if (results.length === 0) {
+        searchResults.innerHTML = '<div style="padding: 15px; text-align: center; color: rgba(255,255,255,0.7);">No results found</div>';
+        searchResults.classList.add('show');
+        return;
+    }
+
+    searchResults.innerHTML = results.map(item => {
+        const posterUrl = item.posterPath ? `${API.TMDb.IMAGE_BASE}/w92${item.posterPath}` : '';
+        const type = item.contentType === 'movie' ? 'Movie' : 'TV';
+        const year = item.releaseDate ? new Date(item.releaseDate).getFullYear() : '';
+
+        return `
+            <div class="search-result-item" onclick="goToDetails('${item.contentType}', ${item.id})">
+                <div class="search-result-poster" style="background-image: url('${posterUrl}')"></div>
+                <div class="search-result-info">
+                    <div class="search-result-title">${item.title}</div>
+                    <div class="search-result-meta">${type} ${year ? '• ' + year : ''}</div>
+                </div>
+            </div>
+        `;
+    }).join('');
+
+    searchResults.classList.add('show');
+}

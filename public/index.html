@@ -118,6 +118,7 @@
     </footer>
 
     <script src="/js/api.js"></script>
+    <script src="/js/main.js"></script>
     <script>
         // Global state
         let currentUser = null;
@@ -126,13 +127,20 @@
         // Initialize page
         async function init() {
             // Check auth status
-            currentUser = await API.Auth.getCurrentUser();
+            try {
+                currentUser = await API.Auth.getCurrentUser();
+            } catch (error) {
+                console.warn('Error getting current user:', error);
+                // Redirect to login page if authentication fails
+                window.location.href = '/login.html';
+                return; // Stop further execution
+            }
 
             // Render header
             renderHeader();
 
             // Load content
-            if (currentUser) {
+            if (currentUser && currentUser.user) {
                 loadRecommendations();
             }
             loadTrending();
@@ -148,30 +156,46 @@
             const nav = document.getElementById('mainNav');
             const userSection = document.getElementById('userSection');
 
-            if (currentUser) {
+            if (currentUser && currentUser.user) {
+                // Check if we're in guest mode
+                const isGuest = currentUser.user.isGuest === true;
+                
                 // Logged in navigation
                 nav.innerHTML = `
                     <a href="/index.html" class="active">Discover</a>
                     <a href="/genures.html">Genres</a>
-                    <a href="/watchlist.html">My Watchlist</a>
-                    ${currentUser.user.role === 'admin' ? '<a href="/admin-dashboard.html">Admin</a>' : ''}
+                    ${!isGuest ? '<a href="/watchlist.html">My Watchlist</a>' : ''}
+                    ${(currentUser.user.role === 'admin' && !isGuest) ? '<a href="/admin-dashboard.html">Admin</a>' : ''}
                 `;
 
                 // User menu
-                userSection.innerHTML = `
-                    <div class="user-menu">
-                        <div class="user-menu-btn" onclick="toggleUserMenu()">
-                            <div class="user-avatar">${currentUser.user.username.charAt(0).toUpperCase()}</div>
-                            <span>${currentUser.user.username}</span>
-                            <span>▼</span>
+                if (currentUser.user.isGuest) {
+                    // Guest mode menu
+                    userSection.innerHTML = `
+                        <div class="user-menu">
+                            <div class="user-menu-btn">
+                                <div class="user-avatar">G</div>
+                                <span>Guest Mode</span>
+                            </div>
                         </div>
-                        <div class="user-dropdown" id="userDropdown">
-                            <a href="/profile.html">Profile</a>
-                            <a href="/watchlist.html">My Watchlist</a>
-                            <a href="#" onclick="logout()">Logout</a>
+                    `;
+                } else {
+                    // Regular user menu
+                    userSection.innerHTML = `
+                        <div class="user-menu">
+                            <div class="user-menu-btn" onclick="toggleUserMenu()">
+                                <div class="user-avatar">${currentUser.user.username.charAt(0).toUpperCase()}</div>
+                                <span>${currentUser.user.username}</span>
+                                <span>▼</span>
+                            </div>
+                            <div class="user-dropdown" id="userDropdown">
+                                <a href="/profile.html">Profile</a>
+                                <a href="/watchlist.html">My Watchlist</a>
+                                <a href="#" onclick="logout()">Logout</a>
+                            </div>
                         </div>
-                    </div>
-                `;
+                    `;
+                }
             } else {
                 // Logged out navigation
                 nav.innerHTML = `
@@ -216,17 +240,31 @@
             }
         }
 
-        // Load personalized recommendations
+        // Load personalized recommendations with graceful fallback
         async function loadRecommendations() {
-            try {
-                const section = document.getElementById('recommendationsSection');
-                section.style.display = 'block';
+            const section = document.getElementById('recommendationsSection');
+            const gridId = 'recommendationsGrid';
+            section.style.display = 'block';
 
+            try {
                 const data = await API.Recommendations.get(12);
-                renderContentGrid('recommendationsGrid', data.recommendations);
+                const recs = (data && (data.recommendations || data)) || [];
+                if (Array.isArray(recs) && recs.length > 0) {
+                    renderContentGrid(gridId, recs);
+                    return;
+                }
+                // Fallback if empty
+                const fallback = await API.TMDb.getTrending('movie', 'week');
+                renderContentGrid(gridId, fallback.slice(0, 12));
             } catch (error) {
-                console.error('Error loading recommendations:', error);
-                document.getElementById('recommendationsSection').style.display = 'none';
+                console.error('Error loading recommendations, using fallback:', error);
+                try {
+                    const fallback = await API.TMDb.getTrending('movie', 'week');
+                    renderContentGrid(gridId, fallback.slice(0, 12));
+                } catch (e) {
+                    console.error('Fallback failed:', e);
+                    section.style.display = 'none';
+                }
             }
         }
 
@@ -268,7 +306,7 @@
 
         // Create content card
         function createContentCard(item) {
-            const posterUrl = API.getImageUrl(item.posterPath, 'w500');
+            const posterUrl = item.posterPath ? `${API.TMDb.IMAGE_BASE}/w500${item.posterPath}` : '';
             const rating = item.voteAverage ? item.voteAverage.toFixed(1) : 'N/A';
             const type = item.contentType === 'movie' ? 'Movie' : 'TV';
             const typeIcon = item.contentType === 'movie' ? '🎬' : '📺';
@@ -291,7 +329,7 @@
 
         // Go to details page
         function goToDetails(type, id) {
-            window.location.href = `/details.html?type=${type}&id=${id}`;
+            window.location.href = `/movie-details.html?type=${type}&id=${id}`;
         }
 
         // Toggle watchlist
@@ -313,7 +351,7 @@
                     API.showToast('Removed from watchlist', 'success');
                 } else {
                     // Add to watchlist
-                    await API.Watchlist.add(contentId, contentType, title, posterPath);
+                    await API.Watchlist.add(contentType, contentId, title, posterPath);
                     button.textContent = '✓';
                     button.classList.add('in-watchlist');
                     API.showToast('Added to watchlist', 'success');
@@ -371,7 +409,7 @@
             }
 
             searchResults.innerHTML = results.map(item => {
-                const posterUrl = API.getImageUrl(item.posterPath, 'w92');
+                const posterUrl = item.posterPath ? `${API.TMDb.IMAGE_BASE}/w92${item.posterPath}` : '';
                 const type = item.contentType === 'movie' ? 'Movie' : 'TV';
                 const year = item.releaseDate ? new Date(item.releaseDate).getFullYear() : '';
 
