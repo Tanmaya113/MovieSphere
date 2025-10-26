@@ -49,7 +49,7 @@
                 movieCard.setAttribute('data-id', item.contentId);
                 movieCard.setAttribute('data-type', item.contentType);
 
-                const posterUrl = item.posterPath ? `${API.TMDb.IMAGE_BASE}/w500${item.posterPath}` : 'https://via.placeholder.com/200x300?text=No+Image';
+                const posterUrl = item.posterPath ? `${API.TMDb.IMAGE_BASE}/w500${item.posterPath}` : API.getImageUrl(null, 'w500');
                 const typeIcon = item.contentType === 'movie' ? '🎬' : '📺';
                 const typeLabel = item.contentType === 'movie' ? 'Movie' : 'TV Show';
 

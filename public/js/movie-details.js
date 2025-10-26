@@ -12,6 +12,12 @@ document.addEventListener('DOMContentLoaded', async () => {
     // Global state
     let currentUser = null;
     let searchTimeout = null;
+    let selectedRating = null;
+    let currentContentType = type;
+    let currentContentId = id;
+    let tmdbRating = 'N/A';
+    let existingReview = null;
+    let existingRating = null;
 
     // Initialize page
     async function init() {
@@ -43,6 +49,12 @@ document.addEventListener('DOMContentLoaded', async () => {
 
         // Load movie/TV show details
         loadDetails(type, id);
+        
+        // Load reviews
+        loadReviews();
+        
+        // Setup review form
+        setupReviewForm();
     }
 
     // Render header based on auth state
@@ -90,6 +102,8 @@ document.addEventListener('DOMContentLoaded', async () => {
                     </div>
                 `;
             }
+
+    
         } else {
             // Logged out navigation
             nav.innerHTML = `
@@ -204,8 +218,26 @@ document.addEventListener('DOMContentLoaded', async () => {
             const details = await API.TMDb.tmdbApiCall(`/${itemType}/${itemId}`);
             const credits = await API.TMDb.tmdbApiCall(`/${itemType}/${itemId}/credits`);
             const similar = await API.TMDb.tmdbApiCall(`/${itemType}/${itemId}/similar`);
+            const videos = await API.TMDb.tmdbApiCall(`/${itemType}/${itemId}/videos`);
 
-            renderMovieDetails(details, itemType);
+            // Pick best trailer (YouTube official trailer preferred)
+            let trailerUrl = '';
+            if (videos && Array.isArray(videos.results)) {
+                const sorted = videos.results
+                    .filter(v => v.site === 'YouTube' && (v.type === 'Trailer' || v.type === 'Teaser'))
+                    .sort((a, b) => {
+                        // Prefer Official, Trailer over Teaser, and recent ones
+                        const aScore = (a.official ? 2 : 0) + (a.type === 'Trailer' ? 1 : 0);
+                        const bScore = (b.official ? 2 : 0) + (b.type === 'Trailer' ? 1 : 0);
+                        if (bScore !== aScore) return bScore - aScore;
+                        return new Date(b.published_at || 0) - new Date(a.published_at || 0);
+                    });
+                if (sorted.length > 0) {
+                    trailerUrl = `https://www.youtube.com/watch?v=${sorted[0].key}`;
+                }
+            }
+
+            renderMovieDetails(details, itemType, trailerUrl);
             renderCast(credits.cast);
             renderSimilar(similar.results, itemType);
 
@@ -216,7 +248,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
 
     // Render movie/TV show details
-    async function renderMovieDetails(details, itemType) {
+    async function renderMovieDetails(details, itemType, trailerUrl) {
         const heroSection = document.getElementById('movieDetailsHero');
         const posterPath = details.poster_path ? `https://image.tmdb.org/t/p/w500${details.poster_path}` : '';
         const backdropPath = details.backdrop_path ? `https://image.tmdb.org/t/p/original${details.backdrop_path}` : '';
@@ -224,7 +256,8 @@ document.addEventListener('DOMContentLoaded', async () => {
         const title = details.title || details.name;
         const releaseDate = details.release_date || details.first_air_date;
         const overview = details.overview;
-        const voteAverage = details.vote_average ? details.vote_average.toFixed(1) : 'N/A';
+        tmdbRating = details.vote_average ? details.vote_average.toFixed(1) : 'N/A';
+        const voteAverage = tmdbRating;
         const genres = details.genres.map(genre => genre.name).join(', ');
         const runtime = itemType === 'movie' ? `${details.runtime} mins` : (details.episode_run_time && details.episode_run_time.length > 0 ? `${details.episode_run_time[0]} mins/episode` : 'N/A');
         
@@ -240,6 +273,14 @@ document.addEventListener('DOMContentLoaded', async () => {
         if (currentUser) {
             const status = await API.Watchlist.check(itemType, details.id);
             inWatchlist = status.inWatchlist;
+        }
+
+        // Get user ratings
+        let userRatings = null;
+        try {
+            userRatings = await API.Ratings.get(itemType, details.id);
+        } catch (error) {
+            console.warn('Error fetching user ratings:', error);
         }
 
         // Get additional details based on content type
@@ -297,6 +338,59 @@ document.addEventListener('DOMContentLoaded', async () => {
                 </div>
             `;
         }
+        // Prepare ratings display
+        let ratingsHTML = '';
+        if (userRatings && userRatings.ratingCount > 0) {
+            const userAvg = userRatings.avgRating.toFixed(1);
+            const ratingIcons = {
+                '5.0': '🏆',
+                '4.0': '👍',
+                '2.5': '😐',
+                '1.0': '🗑️'
+            };
+            
+            // Find closest rating for icon
+            const ratingValues = [5.0, 4.0, 2.5, 1.0];
+            const closestRating = ratingValues.reduce((prev, curr) => 
+                Math.abs(curr - userRatings.avgRating) < Math.abs(prev - userRatings.avgRating) ? curr : prev
+            );
+            const ratingIcon = ratingIcons[closestRating.toFixed(1)] || '⭐';
+            
+            ratingsHTML = `
+                <div class="detail-rating">
+                    <div style="display:flex;flex-direction:column;gap:8px;">
+                        <div style="display:flex;align-items:center;gap:8px;">
+                            <span style="font-size:12px;color:rgba(255,255,255,0.7);text-transform:uppercase;letter-spacing:0.5px;">TMDb</span>
+                            <span class="rating-value">${voteAverage}</span>
+                            <span class="rating-max">/10</span>
+                        </div>
+                        <div style="display:flex;align-items:center;gap:8px;">
+                            <span style="font-size:12px;color:var(--border-accent);text-transform:uppercase;letter-spacing:0.5px;">Users</span>
+                            <span class="rating-value" style="color:var(--border-accent);">${ratingIcon} ${userAvg}</span>
+                            <span class="rating-max">/5</span>
+                            <span style="font-size:11px;color:rgba(255,255,255,0.5);">(${userRatings.ratingCount})</span>
+                        </div>
+                    </div>
+                </div>
+            `;
+        } else {
+            ratingsHTML = `
+                <div class="detail-rating">
+                    <div style="display:flex;flex-direction:column;gap:8px;">
+                        <div style="display:flex;align-items:center;gap:8px;">
+                            <span style="font-size:12px;color:rgba(255,255,255,0.7);text-transform:uppercase;letter-spacing:0.5px;">TMDb</span>
+                            <span class="rating-value">${voteAverage}</span>
+                            <span class="rating-max">/10</span>
+                        </div>
+                        <div style="display:flex;align-items:center;gap:8px;">
+                            <span style="font-size:12px;color:rgba(255,255,255,0.5);text-transform:uppercase;letter-spacing:0.5px;">Users</span>
+                            <span style="font-size:13px;color:rgba(255,255,255,0.5);">No ratings yet</span>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
         heroSection.innerHTML = `
             <div class="backdrop-image" style="background-image: url('${backdropPath}')"></div>
             <div class="detail-content-wrapper">
@@ -304,10 +398,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                 <div class="detail-info">
                     <div class="detail-header">
                         <h1 class="detail-title">${title}</h1>
-                        <div class="detail-rating">
-                            <span class="rating-value">${voteAverage}</span>
-                            <span class="rating-max">/10</span>
-                        </div>
+                        ${ratingsHTML}
                     </div>
                     
                     <div class="detail-meta">
@@ -319,7 +410,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                     </div>
                     
                     <div class="detail-actions">
-                        <button class="play-btn"><i class="fas fa-play"></i> Play Trailer</button>
+                        <button class="play-btn" onclick="playTrailer('${trailerUrl || ''}')"><i class="fas fa-play"></i> Play Trailer</button>
                         <button class="watchlist-btn ${inWatchlist ? 'in-watchlist' : ''}" onclick="toggleWatchlist('${itemType}', ${details.id}, '${title.replace(/'/g, "\'")}', '${details.poster_path}', this)">
                             <i class="fas fa-bookmark"></i> ${inWatchlist ? 'Added' : 'Add to Watchlist'}
                         </button>
@@ -337,6 +428,15 @@ document.addEventListener('DOMContentLoaded', async () => {
                 </div>
             </div>
         `;
+    }
+
+    // Play trailer helper (global within this page script)
+    function playTrailer(url) {
+        if (url && url.startsWith('http')) {
+            window.open(url, '_blank');
+        } else {
+            API.showToast('Trailer not available', 'info');
+        }
     }
 
     // Render cast
@@ -437,6 +537,407 @@ document.addEventListener('DOMContentLoaded', async () => {
         } finally {
             // Re-enable button regardless of outcome
             button.disabled = false;
+        }
+    }
+
+    // ============================================================
+    // REVIEW FUNCTIONS
+    // ============================================================
+
+    // Setup review form
+    async function setupReviewForm() {
+        const reviewText = document.getElementById('reviewText');
+        const charCount = document.getElementById('charCount');
+
+        // Character counter
+        if (reviewText) {
+            reviewText.addEventListener('input', () => {
+                charCount.textContent = reviewText.value.length;
+            });
+        }
+
+        // Check if user is logged in, hide form if not
+        if (!currentUser || currentUser.user.isGuest) {
+            const formContainer = document.getElementById('reviewFormContainer');
+            formContainer.innerHTML = `
+                <div style="text-align:center;padding:40px;color:var(--text-muted);">
+                    <p style="font-size:18px;margin-bottom:16px;">🔒 Login to share your review</p>
+                    <a href="/login.html" class="btn btn-primary">Login Now</a>
+                </div>
+            `;
+            return;
+        }
+
+        // Check if user has already reviewed this content
+        try {
+            const reviewsData = await API.Reviews.get(currentContentType, currentContentId);
+            const reviews = reviewsData.reviews || [];
+            
+            // Find user's existing review
+            const userReview = reviews.find(r => r.userId === currentUser.user.id);
+            
+            if (userReview) {
+                existingReview = userReview;
+                
+                // Pre-populate form with existing review
+                reviewText.value = userReview.reviewText;
+                charCount.textContent = userReview.reviewText.length;
+                
+                // Pre-select rating if available
+                if (userReview.rating) {
+                    const ratingMap = {
+                        1: 'trash',
+                        2.5: 'mehhh',
+                        4: 'viewable',
+                        5: 'masterpiece'
+                    };
+                    const ratings = [1, 2.5, 4, 5];
+                    const closest = ratings.reduce((prev, curr) => 
+                        Math.abs(curr - userReview.rating) < Math.abs(prev - userReview.rating) ? curr : prev
+                    );
+                    selectedRating = ratingMap[closest];
+                    if (selectedRating) {
+                        document.querySelector(`.rating-option[data-rating="${selectedRating}"]`)?.classList.add('selected');
+                    }
+                }
+                
+                // Change button text and show cancel
+                const submitBtn = document.getElementById('submitReviewBtn');
+                const cancelBtn = document.getElementById('cancelReviewBtn');
+                submitBtn.innerHTML = '<span>✏️ Update Review</span>';
+                cancelBtn.style.display = 'inline-flex';
+                
+                // Add edit mode indicator
+                const formContainer = document.getElementById('reviewFormContainer');
+                const existingIndicator = formContainer.querySelector('.edit-mode-indicator');
+                if (!existingIndicator) {
+                    const indicator = document.createElement('div');
+                    indicator.className = 'edit-mode-indicator';
+                    indicator.innerHTML = '<span style="color:var(--border-accent);font-size:14px;font-weight:600;">✏️ Editing your existing review</span>';
+                    formContainer.insertBefore(indicator, formContainer.firstChild);
+                }
+            }
+        } catch (error) {
+            console.warn('Error checking for existing review:', error);
+        }
+    }
+
+    // Select rating
+    window.selectRating = function(rating) {
+        selectedRating = rating;
+        
+        // Update UI
+        document.querySelectorAll('.rating-option').forEach(option => {
+            option.classList.remove('selected');
+        });
+        document.querySelector(`.rating-option[data-rating="${rating}"]`).classList.add('selected');
+    };
+
+    // Submit review
+    window.submitReview = async function() {
+        if (!currentUser || currentUser.user.isGuest) {
+            API.showToast('Please login to submit a review', 'info');
+            return;
+        }
+
+        if (!selectedRating) {
+            API.showToast('Please select a rating', 'warning');
+            return;
+        }
+
+        const reviewText = document.getElementById('reviewText').value.trim();
+        if (!reviewText) {
+            API.showToast('Please write a review', 'warning');
+            return;
+        }
+
+        if (reviewText.length < 10) {
+            API.showToast('Review must be at least 10 characters', 'warning');
+            return;
+        }
+
+        const submitBtn = document.getElementById('submitReviewBtn');
+        submitBtn.disabled = true;
+        submitBtn.innerHTML = '<span>⏳ Submitting...</span>';
+
+        try {
+            // Map rating to numeric value for API (0.5-5 scale)
+            const ratingMap = {
+                'trash': 1,
+                'mehhh': 2.5,
+                'viewable': 4,
+                'masterpiece': 5
+            };
+
+            // First submit the rating
+            await API.Ratings.rate(
+                currentContentId,
+                currentContentType,
+                ratingMap[selectedRating]
+            );
+
+            // Then submit or update the review
+            if (existingReview) {
+                // Update existing review
+                await API.Reviews.update(
+                    existingReview.reviewId,
+                    reviewText
+                );
+                API.showToast('Review updated successfully! 🎉', 'success');
+            } else {
+                // Create new review
+                await API.Reviews.create(
+                    currentContentType,
+                    currentContentId,
+                    reviewText
+                );
+                API.showToast('Review submitted successfully! 🎉', 'success');
+            }
+            
+            // Clear form
+            document.getElementById('reviewText').value = '';
+            document.getElementById('charCount').textContent = '0';
+            document.querySelectorAll('.rating-option').forEach(option => {
+                option.classList.remove('selected');
+            });
+            selectedRating = null;
+            
+            // Reset edit mode
+            const wasEditing = existingReview !== null;
+            existingReview = null;
+            
+            // Remove edit mode indicator
+            const indicator = document.querySelector('.edit-mode-indicator');
+            if (indicator) {
+                indicator.remove();
+            }
+
+            // Reload reviews and update rating display
+            await loadReviews();
+            await updateRatingDisplay();
+            
+            // Re-setup form to check for existing review again
+            if (wasEditing) {
+                await setupReviewForm();
+            }
+
+        } catch (error) {
+            console.error('Error submitting review:', error);
+            API.showToast('Error submitting review: ' + error.message, 'error');
+        } finally {
+            submitBtn.disabled = false;
+            submitBtn.innerHTML = existingReview ? '<span>✏️ Update Review</span>' : '<span>📝 Submit Review</span>';
+        }
+    };
+
+    // Cancel review (clear form)
+    window.cancelReview = function() {
+        document.getElementById('reviewText').value = '';
+        document.getElementById('charCount').textContent = '0';
+        document.querySelectorAll('.rating-option').forEach(option => {
+            option.classList.remove('selected');
+        });
+        selectedRating = null;
+        
+        // Reset edit mode
+        existingReview = null;
+        
+        // Remove edit mode indicator
+        const indicator = document.querySelector('.edit-mode-indicator');
+        if (indicator) {
+            indicator.remove();
+        }
+        
+        // Reset button text
+        const submitBtn = document.getElementById('submitReviewBtn');
+        if (submitBtn) {
+            submitBtn.innerHTML = '<span>📝 Submit Review</span>';
+        }
+        
+        // Hide cancel button
+        const cancelBtn = document.getElementById('cancelReviewBtn');
+        if (cancelBtn) {
+            cancelBtn.style.display = 'none';
+        }
+    };
+
+    // Load reviews
+    async function loadReviews() {
+        const reviewsList = document.getElementById('reviewsList');
+        
+        try {
+            const data = await API.Reviews.get(currentContentType, currentContentId);
+            const reviews = data.reviews || [];
+
+            if (reviews.length === 0) {
+                reviewsList.innerHTML = `
+                    <div class="no-reviews-message">
+                        <div class="no-reviews-message-icon">💭</div>
+                        <p>No reviews yet. Be the first to share your thoughts!</p>
+                    </div>
+                `;
+                return;
+            }
+
+            // Map numeric ratings back to labels (0.5-5 scale)
+            const ratingLabels = {
+                1: { label: 'Trash', icon: '🗑️', class: 'trash' },
+                2.5: { label: 'Mehhh', icon: '😐', class: 'mehhh' },
+                4: { label: 'Viewable', icon: '👍', class: 'viewable' },
+                5: { label: 'Masterpiece', icon: '🏆', class: 'masterpiece' }
+            };
+
+            // Find closest rating label
+            function getRatingLabel(rating) {
+                const ratings = [1, 2.5, 4, 5];
+                const closest = ratings.reduce((prev, curr) => 
+                    Math.abs(curr - rating) < Math.abs(prev - rating) ? curr : prev
+                );
+                return ratingLabels[closest];
+            }
+
+            // Filter out moderated/flagged reviews for regular users
+            const visibleReviews = reviews.filter(review => {
+                // Admins can see all reviews
+                if (currentUser && currentUser.user && currentUser.user.role === 'admin') {
+                    return true;
+                }
+                // Regular users can only see non-moderated reviews
+                return !review.isModerated;
+            });
+
+            if (visibleReviews.length === 0) {
+                reviewsList.innerHTML = `
+                    <div class="no-reviews-message">
+                        <div class="no-reviews-message-icon">💭</div>
+                        <p>No reviews yet. Be the first to share your thoughts!</p>
+                    </div>
+                `;
+                return;
+            }
+
+            reviewsList.innerHTML = visibleReviews.map(review => {
+                const ratingInfo = review.rating ? getRatingLabel(review.rating) : { label: 'No Rating', icon: '⭐', class: 'viewable' };
+                const username = review.username || 'Anonymous';
+                const avatar = username.charAt(0).toUpperCase();
+                const date = new Date(review.createdAt).toLocaleDateString('en-US', {
+                    year: 'numeric',
+                    month: 'short',
+                    day: 'numeric'
+                });
+
+                // Show moderation badge for admins
+                const moderationBadge = review.isModerated && currentUser && currentUser.user && currentUser.user.role === 'admin' 
+                    ? '<span class="badge badge-flagged" style="margin-left:8px;font-size:11px;">Flagged</span>' 
+                    : '';
+
+                return `
+                    <div class="review-card ${review.isModerated ? 'moderated-review' : ''}">
+                        <div class="review-header">
+                            <div class="review-user">
+                                <div class="review-avatar">${avatar}</div>
+                                <div class="review-user-info">
+                                    <div class="review-username">${username}${moderationBadge}</div>
+                                    <div class="review-date">${date}</div>
+                                </div>
+                            </div>
+                            <div class="review-rating-badge ${ratingInfo.class}">
+                                <span>${ratingInfo.icon}</span>
+                                <span>${ratingInfo.label}</span>
+                            </div>
+                        </div>
+                        <div class="review-text">${review.reviewText}</div>
+                        ${review.canDelete ? `
+                            <div class="review-actions-bar">
+                                <button class="review-action-btn" onclick="deleteReview('${review.reviewId}')">
+                                    🗑️ Delete
+                                </button>
+                            </div>
+                        ` : ''}
+                    </div>
+                `;
+            }).join('');
+
+        } catch (error) {
+            console.error('Error loading reviews:', error);
+            reviewsList.innerHTML = `
+                <div class="no-reviews-message">
+                    <p style="color:#ff4d4d;">Error loading reviews. Please try again later.</p>
+                </div>
+            `;
+        }
+    }
+
+    // Delete review
+    window.deleteReview = async function(reviewId) {
+        if (!confirm('Are you sure you want to delete this review?')) return;
+
+        try {
+            await API.Reviews.delete(reviewId);
+            API.showToast('Review deleted successfully', 'success');
+            await loadReviews();
+            await updateRatingDisplay();
+        } catch (error) {
+            console.error('Error deleting review:', error);
+            API.showToast('Error deleting review', 'error');
+        }
+    };
+
+    // Update rating display in header
+    async function updateRatingDisplay() {
+        try {
+            const userRatings = await API.Ratings.get(currentContentType, currentContentId);
+            const ratingContainer = document.querySelector('.detail-rating');
+            
+            if (!ratingContainer) return;
+
+            if (userRatings && userRatings.ratingCount > 0) {
+                const userAvg = userRatings.avgRating.toFixed(1);
+                const ratingIcons = {
+                    '5.0': '🏆',
+                    '4.0': '👍',
+                    '2.5': '😐',
+                    '1.0': '🗑️'
+                };
+                
+                const ratingValues = [5.0, 4.0, 2.5, 1.0];
+                const closestRating = ratingValues.reduce((prev, curr) => 
+                    Math.abs(curr - userRatings.avgRating) < Math.abs(prev - userRatings.avgRating) ? curr : prev
+                );
+                const ratingIcon = ratingIcons[closestRating.toFixed(1)] || '⭐';
+                
+                ratingContainer.innerHTML = `
+                    <div style="display:flex;flex-direction:column;gap:8px;">
+                        <div style="display:flex;align-items:center;gap:8px;">
+                            <span style="font-size:12px;color:rgba(255,255,255,0.7);text-transform:uppercase;letter-spacing:0.5px;">TMDb</span>
+                            <span class="rating-value">${tmdbRating}</span>
+                            <span class="rating-max">/10</span>
+                        </div>
+                        <div style="display:flex;align-items:center;gap:8px;">
+                            <span style="font-size:12px;color:var(--border-accent);text-transform:uppercase;letter-spacing:0.5px;">Users</span>
+                            <span class="rating-value" style="color:var(--border-accent);">${ratingIcon} ${userAvg}</span>
+                            <span class="rating-max">/5</span>
+                            <span style="font-size:11px;color:rgba(255,255,255,0.5);">(${userRatings.ratingCount})</span>
+                        </div>
+                    </div>
+                `;
+            } else {
+                ratingContainer.innerHTML = `
+                    <div style="display:flex;flex-direction:column;gap:8px;">
+                        <div style="display:flex;align-items:center;gap:8px;">
+                            <span style="font-size:12px;color:rgba(255,255,255,0.7);text-transform:uppercase;letter-spacing:0.5px;">TMDb</span>
+                            <span class="rating-value">${tmdbRating}</span>
+                            <span class="rating-max">/10</span>
+                        </div>
+                        <div style="display:flex;align-items:center;gap:8px;">
+                            <span style="font-size:12px;color:rgba(255,255,255,0.5);text-transform:uppercase;letter-spacing:0.5px;">Users</span>
+                            <span style="font-size:13px;color:rgba(255,255,255,0.5);">No ratings yet</span>
+                        </div>
+                    </div>
+                `;
+            }
+        } catch (error) {
+            console.error('Error updating rating display:', error);
         }
     }
 

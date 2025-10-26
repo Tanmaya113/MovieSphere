@@ -223,10 +223,13 @@ router.get('/:userId/stats', auth, async (req, res) => {
       });
     }
 
-    // Get counts
+    // Get counts (exclude moderated reviews from count)
     const watchlistCount = await Watchlist.countDocuments({ userId });
     const ratingsCount = await Rating.countDocuments({ userId });
-    const reviewsCount = await Review.countDocuments({ userId });
+    const reviewsCount = await Review.countDocuments({ 
+      userId,
+      isModerated: { $ne: true }  // Only count non-flagged reviews
+    });
 
     // Get recent activity
     const recentRatings = await Rating.find({ userId })
@@ -234,7 +237,11 @@ router.get('/:userId/stats', auth, async (req, res) => {
       .limit(5)
       .lean();
 
-    const recentReviews = await Review.find({ userId })
+    // Only fetch non-moderated (non-flagged) reviews for the user's profile
+    const recentReviews = await Review.find({ 
+      userId,
+      isModerated: { $ne: true }  // Exclude flagged/moderated reviews
+    })
       .sort({ createdAt: -1 })
       .limit(5)
       .lean();

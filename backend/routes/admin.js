@@ -518,6 +518,155 @@ router.get('/analytics/top-content', async (req, res) => {
 });
 
 /**
+ * @route   GET /api/admin/ratings
+ * @desc    Get all ratings with filtering
+ * @access  Admin
+ */
+router.get('/ratings', async (req, res) => {
+  try {
+    const { search, filter = 'all', sort = 'newest', page = 1 } = req.query;
+
+    const limit = 20;
+    const skip = (parseInt(page) - 1) * limit;
+
+    // Build query
+    let query = {};
+
+    // Filter by content type
+    if (filter === 'movie') {
+      query.contentType = 'movie';
+    } else if (filter === 'tv') {
+      query.contentType = 'tv';
+    }
+
+    // Sort options
+    let sortOption = { createdAt: -1 }; // Default: newest first
+    if (sort === 'oldest') {
+      sortOption = { createdAt: 1 };
+    } else if (sort === 'highest') {
+      sortOption = { rating: -1 };
+    } else if (sort === 'lowest') {
+      sortOption = { rating: 1 };
+    }
+
+    // Get total count
+    const totalCount = await Rating.countDocuments(query);
+
+    // Fetch ratings with user data
+    let ratings = await Rating.find(query)
+      .populate('userId', 'username avatar')
+      .sort(sortOption)
+      .skip(skip)
+      .limit(limit)
+      .lean();
+
+    // If searching, filter by username
+    if (search) {
+      ratings = ratings.filter(rating => {
+        const username = rating.userId?.username || '';
+        return username.toLowerCase().includes(search.toLowerCase());
+      });
+    }
+
+    // Format ratings for response
+    const formattedRatings = ratings.map(rating => ({
+      ratingId: rating._id,
+      username: rating.userId?.username || 'Unknown',
+      userId: rating.userId?._id,
+      contentId: rating.contentId,
+      contentType: rating.contentType,
+      rating: rating.rating,
+      createdAt: rating.createdAt
+    }));
+
+    res.json({
+      success: true,
+      ratings: formattedRatings,
+      totalCount,
+      page: parseInt(page),
+      totalPages: Math.ceil(totalCount / limit)
+    });
+
+  } catch (error) {
+    console.error('Get all ratings error:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Error fetching ratings'
+    });
+  }
+});
+
+/**
+ * @route   DELETE /api/admin/ratings/:ratingId
+ * @desc    Delete a rating
+ * @access  Admin
+ */
+router.delete('/ratings/:ratingId', async (req, res) => {
+  try {
+    const { ratingId } = req.params;
+
+    const rating = await Rating.findById(ratingId);
+
+    if (!rating) {
+      return res.status(404).json({
+        success: false,
+        message: 'Rating not found'
+      });
+    }
+
+    await rating.deleteOne();
+
+    res.json({
+      success: true,
+      message: 'Rating deleted successfully'
+    });
+
+  } catch (error) {
+    console.error('Delete rating error:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Error deleting rating'
+    });
+  }
+});
+
+/**
+ * @route   DELETE /api/admin/ratings/content/:contentType/:contentId
+ * @desc    Delete all ratings for specific content
+ * @access  Admin
+ */
+router.delete('/ratings/content/:contentType/:contentId', async (req, res) => {
+  try {
+    const { contentType, contentId } = req.params;
+
+    if (!['movie', 'tv'].includes(contentType)) {
+      return res.status(400).json({
+        success: false,
+        message: 'Invalid content type'
+      });
+    }
+
+    const result = await Rating.deleteMany({
+      contentId: parseInt(contentId),
+      contentType
+    });
+
+    res.json({
+      success: true,
+      message: `${result.deletedCount} rating(s) deleted successfully`,
+      deletedCount: result.deletedCount
+    });
+
+  } catch (error) {
+    console.error('Delete content ratings error:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Error deleting ratings'
+    });
+  }
+});
+
+/**
  * @route   GET /api/admin/analytics/user-stats
  * @desc    Get user activity statistics
  * @access  Admin

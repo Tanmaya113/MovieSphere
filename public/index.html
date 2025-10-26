@@ -20,6 +20,20 @@
             <div class="search-container">
                 <input type="text" class="search-bar" id="searchInput" placeholder="Search movies & TV shows...">
                 <span class="search-icon">🔍</span>
+                <button class="filter-trigger-btn" id="filterTriggerBtn" title="Filter Movies">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <line x1="4" y1="21" x2="4" y2="14"></line>
+                        <line x1="4" y1="10" x2="4" y2="3"></line>
+                        <line x1="12" y1="21" x2="12" y2="12"></line>
+                        <line x1="12" y1="8" x2="12" y2="3"></line>
+                        <line x1="20" y1="21" x2="20" y2="16"></line>
+                        <line x1="20" y1="12" x2="20" y2="3"></line>
+                        <line x1="1" y1="14" x2="7" y2="14"></line>
+                        <line x1="9" y1="8" x2="15" y2="8"></line>
+                        <line x1="17" y1="16" x2="23" y2="16"></line>
+                    </svg>
+                    <span>Filters</span>
+                </button>
                 <div class="search-results" id="searchResults"></div>
             </div>
 
@@ -39,7 +53,62 @@
         </div>
     </section>
 
+    <!-- Filter Modal -->
+    <div class="filter-modal-overlay" id="filterModalOverlay">
+        <div class="filter-modal">
+            <div class="filter-modal-header">
+                <h3>🔎 Filter Movies</h3>
+                <button class="filter-modal-close" id="filterModalClose">&times;</button>
+            </div>
+            <form id="filtersForm" class="filter-modal-form">
+                <div class="filter-field">
+                    <label for="filterGenre">Genre</label>
+                    <select id="filterGenre">
+                        <option value="">All Genres</option>
+                    </select>
+                </div>
+                <div class="filter-field">
+                    <label for="filterFrom">Release Date From</label>
+                    <input id="filterFrom" type="date" />
+                </div>
+                <div class="filter-field">
+                    <label for="filterTo">Release Date To</label>
+                    <input id="filterTo" type="date" />
+                </div>
+                <div class="filter-field">
+                    <label for="filterRating">Minimum Rating</label>
+                    <select id="filterRating">
+                        <option value="">Any Rating</option>
+                        <option value="9">9+ ⭐</option>
+                        <option value="8">8+ ⭐</option>
+                        <option value="7">7+ ⭐</option>
+                        <option value="6">6+ ⭐</option>
+                        <option value="5">5+ ⭐</option>
+                    </select>
+                </div>
+                <div class="filter-field">
+                    <label for="filterOrigin">Origin Country</label>
+                    <input id="filterOrigin" type="text" placeholder="e.g. US, IN, GB" maxlength="2" style="text-transform:uppercase" />
+                </div>
+                <div class="filter-modal-actions">
+                    <button type="button" id="clearFilters" class="filter-clear-btn">Clear All</button>
+                    <button type="submit" class="filter-apply-btn">Apply Filters</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
     <main>
+        <!-- Filtered Results Section -->
+        <section class="section" id="filtersSection" style="display:none;">
+            <div class="section-header">
+                <h3>🎯 Filtered Results</h3>
+            </div>
+            <div class="content-grid" id="filteredGrid"></div>
+            <div class="page-actions" id="filtersActions" style="display:none;">
+                <button id="filtersViewMore" class="view-more-btn">View More</button>
+            </div>
+        </section>
         <!-- Personalized Recommendations (logged in users only) -->
         <section class="section" id="recommendationsSection" style="display: none;">
             <div class="section-header">
@@ -113,7 +182,7 @@
         <p style="margin-top: 10px;">Made with ❤️ by Tanmaya Raghuwanshi</p>
         <p style="margin-top: 15px;">
             <a href="https://github.com/Tanmaya113" target="_blank" style="color: #667eea; margin: 0 10px; font-size: 1.5rem; text-decoration: none;">GitHub</a>
-            <a href="https://www.linkedin.com/in/tanmaya-raghuwanshi/" target="_blank" style="color: #667eea; margin: 0 10px; font-size: 1.5rem; text-decoration: none;">LinkedIn</a>
+            <a href="https://www.linkedin.com/in/tanmayaraghuwanshi" target="_blank" style="color: #667eea; margin: 0 10px; font-size: 1.5rem; text-decoration: none;">LinkedIn</a>
         </p>
     </footer>
 
@@ -147,8 +216,49 @@
             loadTVShows();
             loadMovies();
 
+            // Setup filters
+            await setupFilters();
+
+            // Setup filter modal
+            setupFilterModal();
+
             // Setup search
             setupSearch();
+        }
+
+        // Setup filter modal
+        function setupFilterModal() {
+            const filterTriggerBtn = document.getElementById('filterTriggerBtn');
+            const filterModalOverlay = document.getElementById('filterModalOverlay');
+            const filterModalClose = document.getElementById('filterModalClose');
+
+            // Open modal
+            filterTriggerBtn.addEventListener('click', () => {
+                filterModalOverlay.classList.add('show');
+                document.body.style.overflow = 'hidden';
+            });
+
+            // Close modal
+            filterModalClose.addEventListener('click', () => {
+                filterModalOverlay.classList.remove('show');
+                document.body.style.overflow = '';
+            });
+
+            // Close on overlay click
+            filterModalOverlay.addEventListener('click', (e) => {
+                if (e.target === filterModalOverlay) {
+                    filterModalOverlay.classList.remove('show');
+                    document.body.style.overflow = '';
+                }
+            });
+
+            // Close on Escape key
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape' && filterModalOverlay.classList.contains('show')) {
+                    filterModalOverlay.classList.remove('show');
+                    document.body.style.overflow = '';
+                }
+            });
         }
 
         // Render header based on auth state
@@ -296,6 +406,83 @@
             } catch (error) {
                 console.error('Error loading movies:', error);
             }
+        }
+
+        // =============================
+        // Filters
+        // =============================
+        async function setupFilters() {
+            try {
+                const genres = await API.TMDb.getGenres('movie');
+                const genreSelect = document.getElementById('filterGenre');
+                genreSelect.innerHTML = '<option value="">All Genres</option>' +
+                    genres.map(g => `<option value="${g.id}">${g.name}</option>`).join('');
+            } catch(e) { console.warn('Failed to load genres for filters', e); }
+
+            document.getElementById('filtersForm').addEventListener('submit', async (e) => {
+                e.preventDefault();
+                await loadFiltered(1, true);
+                // Close modal after applying filters
+                document.getElementById('filterModalOverlay').classList.remove('show');
+                document.body.style.overflow = '';
+                // Scroll to filtered results
+                document.getElementById('filtersSection').scrollIntoView({ behavior: 'smooth', block: 'start' });
+            });
+            document.getElementById('clearFilters').addEventListener('click', async () => {
+                document.getElementById('filterGenre').value = '';
+                document.getElementById('filterFrom').value = '';
+                document.getElementById('filterTo').value = '';
+                document.getElementById('filterRating').value = '';
+                document.getElementById('filterOrigin').value = '';
+                // Hide filtered section when clearing
+                document.getElementById('filtersSection').style.display = 'none';
+                document.getElementById('filteredGrid').innerHTML = '';
+                // Close modal
+                document.getElementById('filterModalOverlay').classList.remove('show');
+                document.body.style.overflow = '';
+            });
+            document.getElementById('filtersViewMore').addEventListener('click', async () => {
+                const next = (parseInt(document.getElementById('filteredGrid').dataset.page || '1', 10) + 1);
+                await loadFiltered(next, false);
+            });
+        }
+
+        async function loadFiltered(page = 1, replace = false) {
+            const grid = document.getElementById('filteredGrid');
+            const actions = document.getElementById('filtersActions');
+            const section = document.getElementById('filtersSection');
+            const filters = collectFilters();
+            try {
+                const results = await API.TMDb.discoverMovies({ ...filters, page });
+                if (replace) grid.innerHTML = '';
+                if (results.length === 0 && page === 1) {
+                    section.style.display = 'block';
+                    grid.innerHTML = '<p style="opacity:.8;text-align:center;padding:2rem;">No results found. Try adjusting your filters.</p>';
+                    actions.style.display = 'none';
+                    return;
+                }
+                // Show filtered section with results
+                section.style.display = 'block';
+                // Render and enable view more when we got results
+                results.forEach(item => grid.insertAdjacentHTML('beforeend', createContentCard(item)));
+                grid.dataset.page = String(page);
+                actions.style.display = results.length > 0 ? 'flex' : 'none';
+            } catch(e) {
+                console.error('Filter load error', e);
+                section.style.display = 'block';
+                if (replace) grid.innerHTML = '<p style="opacity:.8;text-align:center;padding:2rem;">Failed to load results.</p>';
+                actions.style.display = 'none';
+            }
+        }
+
+        function collectFilters() {
+            const genreId = document.getElementById('filterGenre').value || undefined;
+            const releaseFrom = document.getElementById('filterFrom').value || undefined;
+            const releaseTo = document.getElementById('filterTo').value || undefined;
+            const minRating = document.getElementById('filterRating').value || undefined;
+            let originCountry = document.getElementById('filterOrigin').value.trim().toUpperCase();
+            if (originCountry && originCountry.length !== 2) originCountry = undefined;
+            return { genreId, releaseFrom, releaseTo, minRating, originCountry };
         }
 
         // Render content grid

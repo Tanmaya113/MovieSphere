@@ -113,7 +113,10 @@ function normalizeContent(data, contentType) {
  * Get TMDb image URL with appropriate size
  */
 function getImageUrl(path, size = 'w500') {
-  if (!path) return '/media/placeholder.jpg';
+  if (!path) {
+    // Return inline SVG placeholder
+    return 'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" width="500" height="750"%3E%3Crect fill="%23222" width="500" height="750"/%3E%3Ctext fill="%23666" font-family="sans-serif" font-size="24" x="50%25" y="50%25" text-anchor="middle" dominant-baseline="middle"%3ENo Image%3C/text%3E%3C/svg%3E';
+  }
   return `${TMDB_IMAGE_BASE}/${size}${path}`;
 }
 
@@ -295,7 +298,7 @@ const ReviewsAPI = {
   /**
    * Submit review
    */
-  async create(contentId, contentType, reviewText) {
+  async create(contentType, contentId, reviewText) {
     return apiCall(`${API_BASE_URL}/reviews`, {
       method: 'POST',
       body: JSON.stringify({ contentId, contentType, reviewText })
@@ -493,6 +496,31 @@ const TMDbAPI = {
   }
 };
 
+/**
+ * Discover movies with filters
+ */
+TMDbAPI.discoverMovies = async function(filters = {}) {
+  const params = {
+    sort_by: 'popularity.desc',
+    page: filters.page || 1,
+  };
+
+  if (filters.genreId) params.with_genres = filters.genreId;
+  if (filters.minRating) params['vote_average.gte'] = filters.minRating;
+  if (filters.releaseFrom) params['primary_release_date.gte'] = filters.releaseFrom;
+  if (filters.releaseTo) params['primary_release_date.lte'] = filters.releaseTo;
+  if (filters.originCountry) params.with_origin_country = filters.originCountry;
+  if (filters.language) params.with_original_language = filters.language;
+
+  try {
+    const data = await tmdbApiCall('/discover/movie', params);
+    return data.results.map(item => normalizeContent(item, 'movie'));
+  } catch (e) {
+    console.error('Error discovering movies with filters:', e);
+    return [];
+  }
+}
+
 // ============================================================
 // ADMIN API
 // ============================================================
@@ -569,6 +597,32 @@ const AdminAPI = {
    */
   async getUserStats() {
     return apiCall(`${API_BASE_URL}/admin/analytics/user-stats`);
+  },
+
+  /**
+   * Get all ratings
+   */
+  async getRatings(search = '', filter = 'all', sort = 'newest', page = 1) {
+    const params = new URLSearchParams({ search, filter, sort, page });
+    return apiCall(`${API_BASE_URL}/admin/ratings?${params}`);
+  },
+
+  /**
+   * Delete rating
+   */
+  async deleteRating(ratingId) {
+    return apiCall(`${API_BASE_URL}/admin/ratings/${ratingId}`, {
+      method: 'DELETE'
+    });
+  },
+
+  /**
+   * Delete all ratings for content
+   */
+  async deleteContentRatings(contentType, contentId) {
+    return apiCall(`${API_BASE_URL}/admin/ratings/content/${contentType}/${contentId}`, {
+      method: 'DELETE'
+    });
   }
 };
 
@@ -623,4 +677,4 @@ window.API = {
   isLoggedIn,
   normalizeContent
 };
-
+
