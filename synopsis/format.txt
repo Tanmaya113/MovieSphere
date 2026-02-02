@@ -1,0 +1,60 @@
+Synopsis on PBL
+
+<<TITLE>>
+
+Submitted in partial fulfilment of the requirement for the award of the degree
+of
+BACHELOR OF TECHNOLOGY (B.Tech)
+in 
+Information Technology
+by
+
+(Name of the Student)
+ (Reg. No.)
+
+
+ 
+
+Under the guidance of
+<<Guide Name>>
+___________________
+Signature of Supervisor
+(Name of the Department) 
+MANIPAL UNIVERSITY JAIPUR JAIPUR-303007
+RAJASTHAN, INDIA
+
+Month Year
+Problem Statement and Objectives to be Accomplished
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+Under the guidance of								Date:
+<<Guide Name>>
+____________________
+  (Signature of Guide)
+
+
+
+
+
+
+
+
+
+I.	Introduction and Motivation
+II.	Literature Survey
+III.	Problem Statement and Objectives
+IV.	Methodology
+V.	Work Planning (for next semester)
+VI.	Bibliography/References
