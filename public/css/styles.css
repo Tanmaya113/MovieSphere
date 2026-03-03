@@ -131,6 +131,11 @@ body {
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     transition: background-color var(--transition-normal), color var(--transition-normal);
+    padding-top: var(--header-height); /* Buffer for normal content */
+}
+
+.main-content, main {
+    /* Padding moved to body to cover hero section outside of main element */
 }
 
 [data-theme="light"] body {
@@ -185,6 +190,11 @@ header {
     top: 0;
     z-index: 1000;
     box-shadow: 0 4px 20px rgba(0, 0, 0, 0.6), 0 0 40px rgba(72, 202, 228, 0.05);
+    transition: transform var(--transition-normal);
+}
+
+header.nav-hidden {
+    transform: translateY(-100%);
 }
 
 .header-content {
@@ -360,13 +370,17 @@ nav a.active {
 /* ============================================================
    HERO SECTION
    ============================================================ */
+.main-content, main { 
+    /* Padding Top handled by body element globally */
+}
+
 .hero {
     padding: 140px 2rem 60px;
     background: linear-gradient(135deg, rgba(72, 202, 228, 0.08) 0%, rgba(0, 0, 0, 0.4) 100%);
     backdrop-filter: blur(calc(var(--glass-blur) + 4px));
     border: 1px solid var(--border-color);
     border-radius: 24px;
-    margin: 100px auto 40px;
+    margin: 40px auto 40px;
     max-width: var(--container-max);
     text-align: center;
     box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5), 0 0 80px rgba(72, 202, 228, 0.1);
@@ -1403,8 +1417,8 @@ nav a.active {
 
 @media (max-width: 768px) {
     .header-content {
-        flex-direction: column;
-        gap: 15px;
+        flex-direction: row;
+        gap: 10px;
     }
 
     .search-container {
@@ -1447,9 +1461,7 @@ nav a.active {
     }
 
     nav {
-        width: 100%;
-        justify-content: center;
-        gap: 10px;
+        display: none; /* Implements mobile clean layout natively */
     }
 
     nav a, .nav-item {
@@ -1457,7 +1469,11 @@ nav a.active {
         font-size: 13px;
     }
 
-    .hero {
+    .main-content, main { 
+    padding-top: var(--header-height);
+}
+
+.hero {
         padding: 120px 1.5rem 40px;
         margin-top: 80px;
     }
@@ -1512,7 +1528,11 @@ nav a.active {
 /* ============================================================
    MOVIE DETAILS PAGE
    ============================================================ */
-.movie-details-hero {
+.movie-details.main-content, main { 
+    padding-top: var(--header-height);
+}
+
+.hero {
     position: relative;
     min-height: 550px;
     color: white;
@@ -2219,7 +2239,11 @@ nav a.active {
    PROFILE PAGE STYLES
    ============================================================ */
 
-.profile-hero {
+.profile.main-content, main { 
+    padding-top: var(--header-height);
+}
+
+.hero {
     background: var(--glass-bg);
     border: 1px solid var(--border-color);
     border-radius: 20px;
@@ -2508,7 +2532,11 @@ nav a.active {
 
 /* Responsive Design for Profile */
 @media (max-width: 768px) {
-    .profile-hero {
+    .profile.main-content, main { 
+    padding-top: var(--header-height);
+}
+
+.hero {
         padding: 24px;
     }
 

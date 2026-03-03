@@ -12,6 +12,28 @@ document.addEventListener('DOMContentLoaded', () => {
             .catch(() => { window.currentUser = null; });
     }
 
+    // Navbar scroll interaction
+    let lastScroll = 0;
+    const header = document.querySelector('header');
+    window.addEventListener('scroll', () => {
+        const currentScroll = window.scrollY;
+        
+        if (currentScroll <= 0) {
+            header.classList.remove('nav-hidden');
+            return;
+        }
+        
+        if (currentScroll > lastScroll && currentScroll > 60) {
+            // Scrolling down & past header height
+            header.classList.add('nav-hidden');
+        } else {
+            // Scrolling up
+            header.classList.remove('nav-hidden');
+        }
+        
+        lastScroll = currentScroll;
+    });
+
     // Highlight active navigation link
     const navLinks = document.querySelectorAll('nav a');
     if (navLinks.length > 0) {
