@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -7,11 +8,14 @@
     <link rel="stylesheet" href="/css/styles.css">
     <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
 </head>
+
 <body>
     <!-- Header -->
     <header>
         <div class="header-content">
-            <a href="/index.html" class="logo">✦ MOVIESPHERE</a>
+            <a href="/index.html" class="logo">
+                <img src="/media/img/MovieSphereLogo.png" alt="MovieSphere" class="logo-img">
+            </a>
 
             <nav id="mainNav">
                 <!-- Navigation will be dynamically generated -->
@@ -48,11 +52,11 @@
             <div class="section-header">
                 <h3>💬 Reviews & Ratings</h3>
             </div>
-            
+
             <!-- Write Review Form -->
             <div class="review-form-container" id="reviewFormContainer">
                 <h4 style="color: var(--text-primary); margin-bottom: 20px; font-size: 20px;">Share Your Thoughts</h4>
-                
+
                 <!-- Rating Selection -->
                 <div class="rating-selector">
                     <div class="rating-option" data-rating="trash" onclick="selectRating('trash')">
@@ -79,7 +83,9 @@
 
                 <!-- Review Text -->
                 <div class="review-text-area">
-                    <textarea id="reviewText" placeholder="Share your detailed thoughts about this movie... What did you like or dislike? Would you recommend it?" maxlength="1000"></textarea>
+                    <textarea id="reviewText"
+                        placeholder="Share your detailed thoughts about this movie... What did you like or dislike? Would you recommend it?"
+                        maxlength="1000"></textarea>
                     <div class="char-counter"><span id="charCount">0</span>/1000 characters</div>
                 </div>
 
@@ -88,7 +94,8 @@
                     <button class="btn-submit-review" id="submitReviewBtn" onclick="submitReview()">
                         <span>📝 Submit Review</span>
                     </button>
-                    <button class="btn-cancel-review" id="cancelReviewBtn" onclick="cancelReview()" style="display:none;">
+                    <button class="btn-cancel-review" id="cancelReviewBtn" onclick="cancelReview()"
+                        style="display:none;">
                         Cancel
                     </button>
                 </div>
@@ -106,10 +113,34 @@
             </div>
             <div class="content-grid" id="castGrid">
                 <!-- Cast will be loaded here -->
-                <div class="skeleton-card skeleton"><div class="skeleton-poster"></div><div class="skeleton-info"><div class="skeleton-title"></div><div class="skeleton-meta"></div></div></div>
-                <div class="skeleton-card skeleton"><div class="skeleton-poster"></div><div class="skeleton-info"><div class="skeleton-title"></div><div class="skeleton-meta"></div></div></div>
-                <div class="skeleton-card skeleton"><div class="skeleton-poster"></div><div class="skeleton-info"><div class="skeleton-title"></div><div class="skeleton-meta"></div></div></div>
-                <div class="skeleton-card skeleton"><div class="skeleton-poster"></div><div class="skeleton-info"><div class="skeleton-title"></div><div class="skeleton-meta"></div></div></div>
+                <div class="skeleton-card skeleton">
+                    <div class="skeleton-poster"></div>
+                    <div class="skeleton-info">
+                        <div class="skeleton-title"></div>
+                        <div class="skeleton-meta"></div>
+                    </div>
+                </div>
+                <div class="skeleton-card skeleton">
+                    <div class="skeleton-poster"></div>
+                    <div class="skeleton-info">
+                        <div class="skeleton-title"></div>
+                        <div class="skeleton-meta"></div>
+                    </div>
+                </div>
+                <div class="skeleton-card skeleton">
+                    <div class="skeleton-poster"></div>
+                    <div class="skeleton-info">
+                        <div class="skeleton-title"></div>
+                        <div class="skeleton-meta"></div>
+                    </div>
+                </div>
+                <div class="skeleton-card skeleton">
+                    <div class="skeleton-poster"></div>
+                    <div class="skeleton-info">
+                        <div class="skeleton-title"></div>
+                        <div class="skeleton-meta"></div>
+                    </div>
+                </div>
             </div>
         </section>
 
@@ -119,20 +150,47 @@
             </div>
             <div class="content-grid" id="similarMoviesGrid">
                 <!-- Similar movies will be loaded here -->
-                <div class="skeleton-card skeleton"><div class="skeleton-poster"></div><div class="skeleton-info"><div class="skeleton-title"></div><div class="skeleton-meta"></div></div></div>
-                <div class="skeleton-card skeleton"><div class="skeleton-poster"></div><div class="skeleton-info"><div class="skeleton-title"></div><div class="skeleton-meta"></div></div></div>
-                <div class="skeleton-card skeleton"><div class="skeleton-poster"></div><div class="skeleton-info"><div class="skeleton-title"></div><div class="skeleton-meta"></div></div></div>
-                <div class="skeleton-card skeleton"><div class="skeleton-poster"></div><div class="skeleton-info"><div class="skeleton-title"></div><div class="skeleton-meta"></div></div></div>
+                <div class="skeleton-card skeleton">
+                    <div class="skeleton-poster"></div>
+                    <div class="skeleton-info">
+                        <div class="skeleton-title"></div>
+                        <div class="skeleton-meta"></div>
+                    </div>
+                </div>
+                <div class="skeleton-card skeleton">
+                    <div class="skeleton-poster"></div>
+                    <div class="skeleton-info">
+                        <div class="skeleton-title"></div>
+                        <div class="skeleton-meta"></div>
+                    </div>
+                </div>
+                <div class="skeleton-card skeleton">
+                    <div class="skeleton-poster"></div>
+                    <div class="skeleton-info">
+                        <div class="skeleton-title"></div>
+                        <div class="skeleton-meta"></div>
+                    </div>
+                </div>
+                <div class="skeleton-card skeleton">
+                    <div class="skeleton-poster"></div>
+                    <div class="skeleton-info">
+                        <div class="skeleton-title"></div>
+                        <div class="skeleton-meta"></div>
+                    </div>
+                </div>
             </div>
         </section>
     </main>
 
-    <footer style="padding: 2.5rem; background: #1a1a1a; text-align: center; font-size: 1rem; border-top: 3px solid #9f7aea; color: rgba(255,255,255,0.7); margin-top: 3rem;">
+    <footer
+        style="padding: 2.5rem; background: #1a1a1a; text-align: center; font-size: 1rem; border-top: 3px solid #9f7aea; color: rgba(255,255,255,0.7); margin-top: 3rem;">
         <p> 2025 MovieSphere - Your Personalized Cinema</p>
         <p style="margin-top: 10px;">Made with by Tanmaya Raghuwanshi</p>
         <p style="margin-top: 15px;">
-            <a href="https://github.com/Tanmaya113" target="_blank" style="color: #667eea; margin: 0 10px; font-size: 1.5rem; text-decoration: none;">GitHub</a>
-            <a href="https://www.linkedin.com/in/tanmayaraghuwanshi" target="_blank" style="color: #667eea; margin: 0 10px; font-size: 1.5rem; text-decoration: none;">LinkedIn</a>
+            <a href="https://github.com/Tanmaya113" target="_blank"
+                style="color: #667eea; margin: 0 10px; font-size: 1.5rem; text-decoration: none;">GitHub</a>
+            <a href="https://www.linkedin.com/in/tanmayaraghuwanshi" target="_blank"
+                style="color: #667eea; margin: 0 10px; font-size: 1.5rem; text-decoration: none;">LinkedIn</a>
         </p>
     </footer>
 
@@ -141,4 +199,5 @@
     <script src="/js/main.js"></script>
     <script src="/js/movie-details.js"></script>
 </body>
+
 </html>

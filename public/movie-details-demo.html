@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -8,11 +9,14 @@
     <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
 </head>
+
 <body>
     <!-- Header -->
     <header>
         <div class="header-content">
-            <a href="/index.html" class="logo">✦ MOVIESPHERE</a>
+            <a href="/index.html" class="logo">
+                <img src="/media/img/MovieSphereLogo.png" alt="MovieSphere" class="logo-img">
+            </a>
 
             <nav id="mainNav">
                 <a href="/index.html">Discover</a>
@@ -61,7 +65,8 @@
         <div class="footer-content">
             <div class="footer-section">
                 <h4>About MovieSphere</h4>
-                <p>Your personal movie and TV show companion. Discover, track, and enjoy your favorite content all in one place.</p>
+                <p>Your personal movie and TV show companion. Discover, track, and enjoy your favorite content all in
+                    one place.</p>
             </div>
             <div class="footer-section">
                 <h4>Quick Links</h4>
@@ -123,10 +128,10 @@
 
             // Render movie details
             renderMovieDetails(movieData);
-            
+
             // Render cast
             renderCast(castData);
-            
+
             // Render similar movies
             renderSimilar(similarMovies);
         });
@@ -143,7 +148,7 @@
             const voteAverage = details.vote_average ? details.vote_average.toFixed(1) : 'N/A';
             const genres = details.genres.map(genre => genre.name).join(', ');
             const runtime = `${details.runtime} mins`;
-            
+
             // Format release date
             const formattedDate = releaseDate ? new Date(releaseDate).toLocaleDateString('en-US', {
                 year: 'numeric',
@@ -155,7 +160,7 @@
             const director = "Francis Ford Coppola";
             const budget = details.budget ? `$${(details.budget / 1000000).toFixed(1)}M` : 'N/A';
             const revenue = details.revenue ? `$${(details.revenue / 1000000).toFixed(1)}M` : 'N/A';
-            
+
             const additionalDetails = `
                 <div class="detail-additional">
                     <div class="detail-stat">
@@ -260,4 +265,5 @@
         }
     </script>
 </body>
+
 </html>

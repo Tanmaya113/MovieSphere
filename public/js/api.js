@@ -10,7 +10,56 @@ const TMDB_API_KEY = '25c9a50c497653afc9ac6df20433c5a8';
 const TMDB_BASE_URL = 'https://api.themoviedb.org/3';
 const TMDB_IMAGE_BASE = 'https://image.tmdb.org/t/p';
 
+// ============================================================
+// GLOBAL THEME MANAGER
+// ============================================================
+// Initialize theme early to prevent FOUC where possible
+const savedTheme = localStorage.getItem('theme') || 'dark';
+document.documentElement.setAttribute('data-theme', savedTheme);
 
+document.addEventListener('DOMContentLoaded', () => {
+    // Inject Theme Toggle Button if it doesn't exist
+    if (!document.getElementById('themeToggleBtn')) {
+        const btn = document.createElement('button');
+        btn.id = 'themeToggleBtn';
+        btn.className = 'theme-toggle-btn';
+        btn.title = 'Toggle Theme';
+        btn.innerHTML = savedTheme === 'light' ? '🌙' : '☀️';
+        
+        // Find best place to inject
+        const searchContainer = document.querySelector('.search-container');
+        const userSection = document.getElementById('userSection');
+        
+        if (searchContainer) {
+            // Next to search container in header
+            searchContainer.parentNode.insertBefore(btn, searchContainer);
+            btn.style.marginRight = '15px';
+        } else if (userSection) {
+            // Next to user section
+            userSection.parentNode.insertBefore(btn, userSection);
+            btn.style.marginRight = '15px';
+        } else {
+            // Fallback for auth pages: fixed position top right
+            btn.style.position = 'fixed';
+            btn.style.top = '20px';
+            btn.style.right = '20px';
+            btn.style.zIndex = '1000';
+            document.body.appendChild(btn);
+        }
+
+        // Toggle logic
+        btn.addEventListener('click', () => {
+            const currentTheme = document.documentElement.getAttribute('data-theme');
+            const newTheme = currentTheme === 'light' ? 'dark' : 'light';
+            document.documentElement.setAttribute('data-theme', newTheme);
+            localStorage.setItem('theme', newTheme);
+            btn.innerHTML = newTheme === 'light' ? '🌙' : '☀️';
+            
+            document.body.classList.add('theme-transitioning');
+            setTimeout(() => document.body.classList.remove('theme-transitioning'), 300);
+        });
+    }
+});
 
 // ============================================================
 // HELPER FUNCTIONS

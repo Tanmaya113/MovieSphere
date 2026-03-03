@@ -23,22 +23,10 @@ document.addEventListener('DOMContentLoaded', async () => {
     async function init() {
         // Check auth status
         try {
-            try {
-                currentUser = await API.Auth.getCurrentUser();
-                
-                // If no user is logged in, use demo user
-                if (!currentUser) {
-                    throw new Error('No user found');
-                }
-            } catch (error) {
-                console.warn('Error getting current user, using demo user:', error);
-                // Create a demo user if authentication fails or backend is not running
-                currentUser = { user: { id: 'demo-user', username: 'Demo User', role: 'user', isGuest: false } };
-            }
+            currentUser = await API.Auth.getCurrentUser();
         } catch (error) {
-            console.warn('Unexpected error in init:', error);
-            // Fallback to demo user in case of any other errors
-            currentUser = { user: { id: 'demo-user', username: 'Demo User', role: 'user', isGuest: false } };
+            console.warn('User not authenticated:', error);
+            currentUser = null;
         }
 
         // Render header
@@ -46,6 +34,12 @@ document.addEventListener('DOMContentLoaded', async () => {
 
         // Setup search
         setupSearch();
+
+        // If user is not authenticated, show sign-in prompt instead of loading content
+        if (!currentUser || !currentUser.user) {
+            showSignInPrompt();
+            return;
+        }
 
         // Load movie/TV show details
         loadDetails(type, id);
@@ -55,6 +49,91 @@ document.addEventListener('DOMContentLoaded', async () => {
         
         // Setup review form
         setupReviewForm();
+    }
+
+    // Show sign-in prompt for unauthenticated users
+    function showSignInPrompt() {
+        const heroSection = document.getElementById('movieDetailsHero');
+        heroSection.innerHTML = `
+            <div style="
+                min-height: 60vh;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                padding: 2rem;
+            ">
+                <div style="
+                    background: linear-gradient(135deg, rgba(72, 202, 228, 0.1) 0%, rgba(0, 0, 0, 0.4) 100%);
+                    backdrop-filter: blur(20px);
+                    border: 1px solid rgba(72, 202, 228, 0.2);
+                    border-radius: 24px;
+                    padding: 3rem 2rem;
+                    max-width: 500px;
+                    text-align: center;
+                    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5), 0 0 80px rgba(72, 202, 228, 0.15);
+                ">
+                    <div style="font-size: 64px; margin-bottom: 1.5rem;">🔒</div>
+                    <h2 style="
+                        font-size: 28px;
+                        font-weight: 700;
+                        color: #ffffff;
+                        margin-bottom: 1rem;
+                        text-shadow: 0 0 20px rgba(72, 202, 228, 0.3);
+                    ">Sign In Required</h2>
+                    <p style="
+                        font-size: 16px;
+                        color: rgba(255, 255, 255, 0.8);
+                        margin-bottom: 2rem;
+                        line-height: 1.6;
+                    ">Please sign in to view movie details, ratings, and reviews.</p>
+                    <div style="display: flex; gap: 1rem; justify-content: center; flex-wrap: wrap;">
+                        <a href="/login.html" style="
+                            padding: 12px 30px;
+                            border-radius: 25px;
+                            font-size: 16px;
+                            font-weight: 600;
+                            cursor: pointer;
+                            text-decoration: none;
+                            background: #48cae4;
+                            color: #000000;
+                            border: 1px solid #48cae4;
+                            box-shadow: 0 4px 15px rgba(72, 202, 228, 0.3);
+                            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+                            display: inline-block;
+                        " onmouseover="this.style.transform='translateY(-2px) scale(1.02)'; this.style.boxShadow='0 0 30px rgba(72, 202, 228, 0.6), 0 8px 20px rgba(72, 202, 228, 0.4)'; this.style.background='#90e0ef';" onmouseout="this.style.transform=''; this.style.boxShadow='0 4px 15px rgba(72, 202, 228, 0.3)'; this.style.background='#48cae4';">
+                            Sign In
+                        </a>
+                        <a href="/signup.html" style="
+                            padding: 12px 30px;
+                            border-radius: 25px;
+                            font-size: 16px;
+                            font-weight: 600;
+                            cursor: pointer;
+                            text-decoration: none;
+                            background: transparent;
+                            color: #ffffff;
+                            border: 1px solid rgba(72, 202, 228, 0.3);
+                            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+                            display: inline-block;
+                        " onmouseover="this.style.transform='translateY(-2px)'; this.style.borderColor='#48cae4'; this.style.boxShadow='0 0 20px rgba(72, 202, 228, 0.2)'; this.style.background='rgba(255, 255, 255, 0.06)';" onmouseout="this.style.transform=''; this.style.borderColor='rgba(72, 202, 228, 0.3)'; this.style.boxShadow=''; this.style.background='transparent';">
+                            Create Account
+                        </a>
+                    </div>
+                    <p style="
+                        font-size: 14px;
+                        color: rgba(255, 255, 255, 0.5);
+                        margin-top: 1.5rem;
+                    ">or <a href="/index.html" style="color: #48cae4; text-decoration: none;">return to home</a></p>
+                </div>
+            </div>
+        `;
+
+        // Hide other sections
+        document.getElementById('reviewsSection').style.display = 'none';
+        const castSection = document.querySelector('.section:has(#castGrid)');
+        if (castSection) castSection.style.display = 'none';
+        const similarSection = document.querySelector('.section:has(#similarMoviesGrid)');
+        if (similarSection) similarSection.style.display = 'none';
     }
 
     // Render header based on auth state

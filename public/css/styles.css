@@ -7,25 +7,29 @@
    CSS VARIABLES
    ============================================================ */
 :root {
-    /* Colors */
-    --bg-primary: #0b0f17; /* matte black / deep navy */
-    --bg-secondary: rgba(255, 255, 255, 0.04);
-    --bg-tertiary: rgba(255, 255, 255, 0.03);
-    --gradient-primary: linear-gradient(135deg, rgba(0, 217, 255, 0.12) 0%, rgba(0, 217, 255, 0.06) 100%);
-    --gradient-secondary: linear-gradient(135deg, rgba(255,255,255,0.06) 0%, rgba(255,255,255,0.02) 100%);
-    --gradient-accent: linear-gradient(90deg, rgba(0, 217, 255, 0.16) 0%, transparent 100%);
-    --card-gradient: rgba(255, 255, 255, 0.06);
-    --border-color: rgba(255, 255, 255, 0.12);
-    --border-accent: #00d9ff; /* neon cyan accent */
-    --text-primary: #eaf6ff;
-    --text-secondary: rgba(234, 246, 255, 0.9);
-    --text-muted: rgba(234, 246, 255, 0.65);
+    /* Colors - Premium Black Theme */
+    --bg-primary: #000000; /* Pure black */
+    --bg-secondary: #0a0a0a; /* Slightly lighter black */
+    --bg-tertiary: #121212; /* Card backgrounds */
+    --accent-primary: #48cae4; /* Cyan accent */
+    --accent-secondary: #90e0ef; /* Lighter cyan */
+    --accent-glow: rgba(72, 202, 228, 0.4); /* Glow effect */
+    --gradient-primary: linear-gradient(135deg, rgba(72, 202, 228, 0.15) 0%, rgba(72, 202, 228, 0.05) 100%);
+    --gradient-secondary: linear-gradient(135deg, rgba(255,255,255,0.05) 0%, rgba(255,255,255,0.02) 100%);
+    --gradient-accent: linear-gradient(90deg, rgba(72, 202, 228, 0.2) 0%, transparent 100%);
+    --card-gradient: rgba(255, 255, 255, 0.03);
+    --border-color: rgba(72, 202, 228, 0.1);
+    --border-accent: #48cae4;
+    --text-primary: #ffffff;
+    --text-secondary: rgba(255, 255, 255, 0.9);
+    --text-muted: rgba(255, 255, 255, 0.6);
 
     /* Effects */
-    --glass-blur: 14px;
-    --glass-bg: rgba(255, 255, 255, 0.06);
-    --glass-bg-strong: rgba(255, 255, 255, 0.08);
-    --glow: 0 0 0 rgba(0, 217, 255, 0);
+    --glass-blur: 20px;
+    --glass-bg: rgba(255, 255, 255, 0.03);
+    --glass-bg-strong: rgba(255, 255, 255, 0.06);
+    --glow: 0 0 20px rgba(72, 202, 228, 0.3);
+    --glow-strong: 0 0 30px rgba(72, 202, 228, 0.5);
 
     /* Spacing */
     --container-max: 1400px;
@@ -34,9 +38,35 @@
     /* Layout */
     --header-height: 80px;
 
-    /* Transitions */
-    --transition-fast: 0.2s ease;
-    --transition-normal: 0.3s ease;
+    /* Transitions - Smooth cubic-bezier */
+    --transition-fast: 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    --transition-normal: 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    --transition-slow: 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+[data-theme="light"] {
+    /* Colors - Premium Light Theme */
+    --bg-primary: #f8fafc;
+    --bg-secondary: #ffffff;
+    --bg-tertiary: #f1f5f9;
+    --accent-primary: #0077b6; /* Changed to darker blue for contrast */
+    --accent-secondary: #00b4d8;
+    --accent-glow: rgba(0, 119, 182, 0.2);
+    --gradient-primary: linear-gradient(135deg, rgba(0, 119, 182, 0.1) 0%, rgba(0, 119, 182, 0.05) 100%);
+    --gradient-secondary: linear-gradient(135deg, rgba(0,0,0,0.02) 0%, rgba(0,0,0,0.01) 100%);
+    --gradient-accent: linear-gradient(90deg, rgba(0, 119, 182, 0.15) 0%, transparent 100%);
+    --card-gradient: rgba(0, 0, 0, 0.02);
+    --border-color: rgba(0, 0, 0, 0.1);
+    --border-accent: #0077b6;
+    --text-primary: #0f172a;
+    --text-secondary: rgba(15, 23, 42, 0.8);
+    --text-muted: rgba(15, 23, 42, 0.6);
+
+    /* Effects */
+    --glass-bg: rgba(255, 255, 255, 0.7);
+    --glass-bg-strong: rgba(255, 255, 255, 0.9);
+    --glow: 0 0 20px rgba(0, 119, 182, 0.15);
+    --glow-strong: 0 0 30px rgba(0, 119, 182, 0.25);
 }
 
 .page-actions {
@@ -63,9 +93,9 @@
 
 .back-button:hover,
 .view-more-btn:hover {
-    border-color: var(--border-accent);
-    background: rgba(0,217,255,0.12);
-    box-shadow: 0 8px 24px rgba(0, 217, 255, 0.18);
+    border-color: var(--accent-primary);
+    background: rgba(72, 202, 228, 0.15);
+    box-shadow: 0 0 20px rgba(72, 202, 228, 0.3), 0 8px 20px rgba(0, 0, 0, 0.3);
     transform: translateY(-2px);
 }
 
@@ -90,24 +120,55 @@ footer {
 }
 
 body {
-    font-family: 'Poppins', Arial, sans-serif;
-    background: radial-gradient(1000px 600px at 10% -10%, rgba(0, 217, 255, 0.08), transparent 60%),
-                radial-gradient(800px 500px at 110% 10%, rgba(0, 217, 255, 0.06), transparent 50%),
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    background: radial-gradient(1200px 800px at 20% 0%, rgba(72, 202, 228, 0.05), transparent 70%),
+                radial-gradient(1000px 600px at 80% 100%, rgba(72, 202, 228, 0.03), transparent 60%),
                 var(--bg-primary);
     color: var(--text-primary);
     line-height: 1.6;
     overflow-x: hidden;
+    font-weight: 400;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    transition: background-color var(--transition-normal), color var(--transition-normal);
+}
+
+[data-theme="light"] body {
+    background: radial-gradient(1200px 800px at 20% 0%, rgba(0, 119, 182, 0.05), transparent 70%),
+                radial-gradient(1000px 600px at 80% 100%, rgba(0, 119, 182, 0.03), transparent 60%),
+                var(--bg-primary);
+}
+
+/* Custom Scrollbar */
+::-webkit-scrollbar {
+    width: 12px;
+    height: 12px;
+}
+
+::-webkit-scrollbar-track {
+    background: rgba(0, 0, 0, 0.3);
+}
+
+::-webkit-scrollbar-thumb {
+    background: rgba(72, 202, 228, 0.3);
+    border-radius: 6px;
+    border: 2px solid rgba(0, 0, 0, 0.3);
+}
+
+::-webkit-scrollbar-thumb:hover {
+    background: rgba(72, 202, 228, 0.5);
 }
 
 /* Global select dropdown styling */
 select {
-    background: rgba(255, 255, 255, 0.06);
+    background: rgba(255, 255, 255, 0.05);
     color: var(--text-primary);
     border: 1px solid var(--border-color);
+    font-family: 'Inter', sans-serif;
 }
 
 select option {
-    background: #0d111b;
+    background: #0a0a0a;
     color: var(--text-primary);
 }
 
@@ -115,7 +176,7 @@ select option {
    HEADER & NAVIGATION
    ============================================================ */
 header {
-    background: rgba(13, 17, 27, 0.6);
+    background: rgba(0, 0, 0, 0.7);
     backdrop-filter: blur(var(--glass-blur));
     border-bottom: 1px solid var(--border-color);
     padding: 1.2rem 2rem;
@@ -123,7 +184,7 @@ header {
     width: 100%;
     top: 0;
     z-index: 1000;
-    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.6), 0 0 40px rgba(72, 202, 228, 0.05);
 }
 
 .header-content {
@@ -137,16 +198,33 @@ header {
 
 .logo {
     font-size: 26px;
-    font-weight: bold;
+    font-weight: 700;
     color: var(--text-primary);
-    text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.3);
+    text-shadow: 0 0 20px rgba(72, 202, 228, 0.3);
     text-decoration: none;
-    transition: transform var(--transition-normal);
+    transition: all var(--transition-normal);
+    letter-spacing: 0.5px;
+    display: flex;
+    align-items: center;
+}
+
+.logo-img {
+    height: 50px;
+    width: auto;
+    transition: all var(--transition-normal);
+    filter: drop-shadow(0 0 10px rgba(72, 202, 228, 0.3));
 }
 
 .logo:hover {
     transform: scale(1.05);
+    text-shadow: 0 0 30px rgba(72, 202, 228, 0.6);
 }
+
+.logo:hover .logo-img {
+    filter: drop-shadow(0 0 20px rgba(72, 202, 228, 0.6));
+    transform: scale(1.05);
+}
+
 
 /* Navigation */
 nav {
@@ -163,23 +241,25 @@ nav a, .nav-item {
     background: var(--glass-bg);
     backdrop-filter: blur(var(--glass-blur));
     border: 1px solid var(--border-color);
-    border-radius: 12px;
+    border-radius: 20px;
     font-size: 14px;
     font-weight: 500;
     transition: all var(--transition-normal);
     cursor: pointer;
-    box-shadow: var(--glow);
+    position: relative;
 }
 
 nav a:hover, .nav-item:hover {
     background: var(--glass-bg-strong);
-    transform: translateY(-1px);
-    box-shadow: 0 0 0 1px rgba(0, 217, 255, 0.15), 0 8px 20px rgba(0, 217, 255, 0.15);
+    transform: translateY(-2px);
+    border-color: var(--accent-primary);
+    box-shadow: 0 0 20px rgba(72, 202, 228, 0.3), 0 4px 12px rgba(0, 0, 0, 0.4);
 }
 
 nav a.active {
-    background: rgba(0, 217, 255, 0.14);
+    background: rgba(72, 202, 228, 0.15);
     border-color: var(--border-accent);
+    box-shadow: 0 0 15px rgba(72, 202, 228, 0.2);
 }
 
 /* User Menu */
@@ -201,7 +281,33 @@ nav a.active {
 }
 
 .user-menu-btn:hover {
-    background: rgba(255, 255, 255, 0.3);
+    background: var(--glass-bg-strong);
+    border-color: var(--accent-primary);
+    box-shadow: 0 0 15px rgba(72, 202, 228, 0.2);
+}
+
+/* Theme Toggle Button */
+.theme-toggle-btn {
+    background: var(--glass-bg);
+    backdrop-filter: blur(var(--glass-blur));
+    border: 1px solid var(--border-color);
+    border-radius: 50%;
+    width: 40px;
+    height: 40px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    font-size: 1.2rem;
+    transition: all var(--transition-normal);
+    color: var(--text-primary);
+}
+
+.theme-toggle-btn:hover {
+    background: var(--glass-bg-strong);
+    border-color: var(--accent-primary);
+    box-shadow: 0 0 15px rgba(72, 202, 228, 0.2);
+    transform: rotate(15deg);
 }
 
 .user-avatar {
@@ -256,22 +362,25 @@ nav a.active {
    ============================================================ */
 .hero {
     padding: 140px 2rem 60px;
-    background: rgba(255, 255, 255, 0.04);
+    background: linear-gradient(135deg, rgba(72, 202, 228, 0.08) 0%, rgba(0, 0, 0, 0.4) 100%);
     backdrop-filter: blur(calc(var(--glass-blur) + 4px));
     border: 1px solid var(--border-color);
-    border-radius: 20px;
+    border-radius: 24px;
     margin: 100px auto 40px;
     max-width: var(--container-max);
     text-align: center;
-    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.35);
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5), 0 0 80px rgba(72, 202, 228, 0.1);
+    position: relative;
+    overflow: hidden;
 }
 
 .hero h2 {
-    font-size: 36px;
-    font-weight: bold;
+    font-size: 42px;
+    font-weight: 700;
     color: var(--text-primary);
     margin-bottom: 15px;
-    text-shadow: 2px 2px 8px rgba(0, 0, 0, 0.4);
+    text-shadow: 0 0 30px rgba(72, 202, 228, 0.4);
+    letter-spacing: -0.5px;
 }
 
 .hero p {
@@ -303,21 +412,39 @@ nav a.active {
 }
 
 .btn-primary {
-    background: rgba(0, 217, 255, 0.14);
-    color: var(--text-primary);
-    border: 1px solid var(--border-accent);
-    box-shadow: 0 8px 24px rgba(0, 217, 255, 0.18) inset, 0 0 0 0 rgba(0, 217, 255, 0.0);
+    background: var(--accent-primary);
+    color: #000000;
+    border: 1px solid var(--accent-primary);
+    font-weight: 600;
+    box-shadow: 0 4px 15px rgba(72, 202, 228, 0.3);
 }
 
 .btn-primary:hover {
-    transform: translateY(-1px);
-    box-shadow: 0 0 0 1px rgba(0, 217, 255, 0.2), 0 12px 28px rgba(0, 217, 255, 0.22);
+    transform: translateY(-2px) scale(1.02);
+    box-shadow: 0 0 30px rgba(72, 202, 228, 0.6), 0 8px 20px rgba(72, 202, 228, 0.4);
+    background: var(--accent-secondary);
+}
+
+.btn-primary:active {
+    transform: translateY(0) scale(0.98);
 }
 
 .btn-secondary {
     background: transparent;
     color: var(--text-primary);
     border: 1px solid var(--border-color);
+    font-weight: 600;
+}
+
+.btn-secondary:hover {
+    background: var(--glass-bg-strong);
+    border-color: var(--accent-primary);
+    transform: translateY(-2px);
+    box-shadow: 0 0 20px rgba(72, 202, 228, 0.2);
+}
+
+.btn-secondary:active {
+    transform: translateY(0) scale(0.98);
 }
 
 .btn-secondary:hover {
@@ -335,20 +462,22 @@ nav a.active {
 }
 
 .section-header {
-    background: rgba(255, 255, 255, 0.04);
+    background: linear-gradient(135deg, rgba(72, 202, 228, 0.08) 0%, rgba(0, 0, 0, 0.3) 100%);
     backdrop-filter: blur(var(--glass-blur));
-    border-left: 3px solid var(--border-accent);
+    border-left: 4px solid var(--accent-primary);
     padding: 15px 25px;
     margin: var(--section-gap) 0 20px 0;
-    border-radius: 10px;
+    border-radius: 12px;
     border: 1px solid var(--border-color);
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3), 0 0 20px rgba(72, 202, 228, 0.1);
 }
 
 .section-header h3 {
     font-size: 24px;
-    font-weight: bold;
+    font-weight: 700;
     color: var(--text-primary);
     margin: 0;
+    letter-spacing: 0.3px;
 }
 
 /* ============================================================
@@ -439,9 +568,9 @@ nav a.active {
 }
 
 .genre-card:hover {
-    transform: translateY(-4px);
-    box-shadow: 0 0 0 1px rgba(0, 217, 255, 0.18), 0 16px 40px rgba(0, 217, 255, 0.16);
-    border-color: var(--border-accent);
+    transform: translateY(-6px) scale(1.02);
+    box-shadow: 0 0 30px rgba(72, 202, 228, 0.4), 0 20px 50px rgba(0, 0, 0, 0.5);
+    border-color: var(--accent-primary);
 }
 
 .genre-poster {
@@ -476,18 +605,18 @@ nav a.active {
     background: var(--glass-bg);
     backdrop-filter: blur(var(--glass-blur));
     border: 1px solid var(--border-color);
-    border-radius: 16px;
+    border-radius: 18px;
     overflow: hidden;
-    transition: all var(--transition-normal);
+    transition: all var(--transition-slow);
     cursor: pointer;
     position: relative;
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.4);
 }
 
 .content-card:hover {
-    transform: translateY(-4px);
-    box-shadow: 0 0 0 1px rgba(0, 217, 255, 0.18), 0 16px 40px rgba(0, 217, 255, 0.16);
-    border-color: var(--border-accent);
+    transform: translateY(-8px) scale(1.02);
+    box-shadow: 0 0 30px rgba(72, 202, 228, 0.5), 0 20px 50px rgba(0, 0, 0, 0.6);
+    border-color: var(--accent-primary);
 }
 
 .card-poster {
@@ -504,12 +633,13 @@ nav a.active {
 
 .card-title {
     font-size: 14px;
-    font-weight: bold;
+    font-weight: 600;
     color: var(--text-primary);
     margin-bottom: 8px;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
+    letter-spacing: 0.2px;
 }
 
 .card-meta {
@@ -520,13 +650,14 @@ nav a.active {
 }
 
 .rating-badge {
-    background: rgba(0, 217, 255, 0.12);
+    background: rgba(72, 202, 228, 0.15);
     padding: 4px 10px;
     border-radius: 12px;
     font-size: 12px;
-    font-weight: bold;
+    font-weight: 600;
     display: inline-block;
-    border: 1px solid rgba(0, 217, 255, 0.25);
+    border: 1px solid rgba(72, 202, 228, 0.3);
+    box-shadow: 0 0 10px rgba(72, 202, 228, 0.2);
 }
 
 .type-badge {
@@ -591,8 +722,8 @@ nav a.active {
     align-items: center;
     gap: 8px;
     padding: 10px 18px;
-    background: rgba(0, 217, 255, 0.12);
-    border: 1px solid var(--border-accent);
+    background: rgba(72, 202, 228, 0.15);
+    border: 1px solid var(--accent-primary);
     border-radius: 25px;
     color: var(--text-primary);
     font-size: 14px;
@@ -608,23 +739,24 @@ nav a.active {
 }
 
 .filter-trigger-btn:hover {
-    background: rgba(0, 217, 255, 0.18);
-    box-shadow: 0 0 0 1px rgba(0, 217, 255, 0.25), 0 8px 20px rgba(0, 217, 255, 0.2);
-    transform: translateY(-1px);
+    background: rgba(72, 202, 228, 0.25);
+    box-shadow: 0 0 25px rgba(72, 202, 228, 0.4), 0 4px 15px rgba(0, 0, 0, 0.3);
+    transform: translateY(-2px);
 }
 
 .filter-trigger-btn:active {
-    transform: translateY(0);
+    transform: translateY(0) scale(0.98);
 }
 
 .search-bar {
     width: 100%;
     padding: 10px 40px 10px 15px;
-    background: rgba(255, 255, 255, 0.06);
+    background: rgba(255, 255, 255, 0.05);
     border: 1px solid var(--border-color);
     border-radius: 25px;
     color: white;
     font-size: 14px;
+    font-family: 'Inter', sans-serif;
     transition: all var(--transition-normal);
     backdrop-filter: blur(var(--glass-blur));
 }
@@ -632,8 +764,9 @@ nav a.active {
 .search-bar:focus {
     outline: none;
     background: rgba(255, 255, 255, 0.08);
-    border-color: var(--border-accent);
-    box-shadow: 0 0 0 2px rgba(0, 217, 255, 0.15);
+    border-color: var(--accent-primary);
+    box-shadow: 0 0 0 3px rgba(72, 202, 228, 0.2), 0 0 20px rgba(72, 202, 228, 0.3);
+    transform: translateY(-1px);
 }
 
 .search-icon {
@@ -1994,28 +2127,30 @@ nav a.active {
 }
 
 .movie-card {
-    background: var(--card-gradient);
+    background: var(--glass-bg);
+    backdrop-filter: blur(var(--glass-blur));
     border: 1px solid var(--border-color);
-    border-radius: 15px;
+    border-radius: 18px;
     overflow: hidden;
-    transition: all var(--transition-normal);
+    transition: all var(--transition-slow);
     position: relative;
     cursor: pointer;
-    box-shadow: 0 5px 15px rgba(0, 0, 0, 0.3);
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.4);
 }
 
 .movie-card:hover {
-    transform: translateY(-5px);
-    box-shadow: 0 10px 25px rgba(102, 126, 234, 0.4);
-    border-color: var(--border-accent);
+    transform: translateY(-8px) scale(1.02);
+    box-shadow: 0 0 30px rgba(72, 202, 228, 0.5), 0 20px 50px rgba(0, 0, 0, 0.6);
+    border-color: var(--accent-primary);
 }
 
 .movie-poster {
-    height: 200px;
+    width: 100%;
+    aspect-ratio: 2/3;
     background-size: cover;
     background-position: center;
-    border-bottom: 1px solid var(--border-color);
     position: relative;
+    border-bottom: 1px solid rgba(255,255,255,0.05);
 }
 
 .movie-type-badge {
@@ -2135,18 +2270,21 @@ nav a.active {
 
 .btn-edit-profile {
     padding: 12px 24px;
-    background: var(--glass-bg);
-    border: 2px solid var(--border-accent);
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid var(--accent-primary);
     border-radius: 12px;
     color: var(--text-primary);
     font-weight: 600;
     cursor: pointer;
     transition: all var(--transition-normal);
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
 }
 
 .btn-edit-profile:hover {
-    background: var(--border-accent);
+    background: var(--accent-primary);
     transform: translateY(-2px);
+    color: #000;
+    box-shadow: 0 0 20px rgba(72, 202, 228, 0.4);
 }
 
 .stats-grid {
@@ -2164,11 +2302,13 @@ nav a.active {
     text-align: center;
     backdrop-filter: blur(var(--glass-blur));
     transition: all var(--transition-normal);
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
 }
 
 .stat-card:hover {
-    border-color: var(--border-accent);
-    transform: translateY(-4px);
+    border-color: var(--accent-primary);
+    transform: translateY(-6px);
+    box-shadow: 0 8px 30px rgba(72, 202, 228, 0.2);
 }
 
 .stat-icon {
@@ -2205,11 +2345,13 @@ nav a.active {
     gap: 20px;
     backdrop-filter: blur(var(--glass-blur));
     transition: all var(--transition-normal);
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
 }
 
 .profile-review-card:hover {
-    border-color: var(--border-accent);
-    transform: translateX(4px);
+    border-color: var(--accent-primary);
+    transform: translateX(4px) translateY(-2px);
+    box-shadow: 0 8px 25px rgba(72, 202, 228, 0.15);
 }
 
 .profile-review-poster {
@@ -2281,13 +2423,15 @@ nav a.active {
 }
 
 .modal-content {
-    background: var(--card-bg);
+    background: var(--glass-bg);
     border: 1px solid var(--border-color);
     border-radius: 20px;
     max-width: 500px;
     width: 90%;
     max-height: 90vh;
     overflow-y: auto;
+    backdrop-filter: blur(var(--glass-blur));
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
 }
 
 .modal-header {

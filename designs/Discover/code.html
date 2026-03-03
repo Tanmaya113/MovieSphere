@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html class="dark" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>MovieSphere - Your Personalized Cinema</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,typography"></script>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/icon?family=Material+Icons+Round" rel="stylesheet"/>
+<script>
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    colors: {
+                        primary: "#00b4d8",
+                        secondary: "#48cae4",
+                        "background-light": "#f8fafc",
+                        "background-dark": "#020617",
+                    },
+                    fontFamily: {
+                        display: ["Plus Jakarta Sans", "sans-serif"],
+                    },
+                    borderRadius: {
+                        DEFAULT: "0.75rem",
+                    },
+                },
+            },
+        };
+    </script>
+<style>
+        .glassmorphism {
+            background: rgba(255, 255, 255, 0.03);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        .light .glassmorphism {
+            background: rgba(255, 255, 255, 0.7);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(0, 0, 0, 0.05);
+        }
+        .hero-gradient {
+            background: radial-gradient(circle at center, rgba(0, 180, 216, 0.15) 0%, transparent 70%);
+        }
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #334155;
+            border-radius: 10px;
+        }
+        .movie-card:hover .movie-overlay {
+            opacity: 1;
+        }
+    </style>
+</head>
+<body class="font-display bg-background-light dark:bg-background-dark text-slate-900 dark:text-slate-100 transition-colors duration-300">
+<nav class="sticky top-0 z-50 border-b border-slate-200 dark:border-slate-800 bg-background-light/80 dark:bg-background-dark/80 backdrop-blur-md">
+<div class="max-w-[1440px] mx-auto px-6 h-20 flex items-center justify-between">
+<div class="flex items-center gap-10">
+<a class="flex items-center gap-2 group" href="#">
+<span class="material-icons-round text-primary text-3xl transition-transform group-hover:scale-110">auto_awesome</span>
+<span class="text-2xl font-800 tracking-tighter uppercase">MovieSphere</span>
+</a>
+<div class="hidden lg:flex items-center gap-1">
+<a class="px-4 py-2 rounded-lg bg-slate-100 dark:bg-slate-800 font-semibold text-primary" href="#">Discover</a>
+<a class="px-4 py-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors" href="#">Genres</a>
+<a class="px-4 py-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors" href="#">My Watchlist</a>
+<a class="px-4 py-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors" href="#">Admin</a>
+</div>
+</div>
+<div class="flex items-center gap-4 flex-1 max-w-xl mx-10">
+<div class="relative w-full">
+<span class="material-icons-round absolute left-3 top-1/2 -translate-y-1/2 text-slate-400">search</span>
+<input class="w-full bg-slate-100 dark:bg-slate-900 border-none rounded-xl py-2.5 pl-10 pr-4 focus:ring-2 focus:ring-primary text-sm" placeholder="Search movies &amp; TV shows..." type="text"/>
+</div>
+<button class="flex items-center gap-2 px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
+<span class="material-icons-round text-sm">tune</span>
+<span class="text-sm font-medium">Filters</span>
+</button>
+</div>
+<div class="flex items-center gap-4">
+<button class="p-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500 dark:text-slate-400" onclick="document.documentElement.classList.toggle('dark')">
+<span class="material-icons-round dark:hidden">dark_mode</span>
+<span class="material-icons-round hidden dark:block">light_mode</span>
+</button>
+<div class="flex items-center gap-3 pl-4 border-l border-slate-200 dark:border-slate-800">
+<div class="w-10 h-10 rounded-full bg-primary flex items-center justify-center text-white font-bold">A</div>
+<div class="hidden xl:block">
+<p class="text-xs font-medium text-slate-500 uppercase tracking-wider">Admin Account</p>
+<button class="flex items-center gap-1 font-semibold text-sm">
+                            ADMIN <span class="material-icons-round text-sm">expand_more</span>
+</button>
+</div>
+</div>
+</div>
+</div>
+</nav>
+<main class="max-w-[1440px] mx-auto px-6 py-8">
+<section class="relative rounded-[2.5rem] overflow-hidden mb-16 hero-gradient">
+<div class="absolute inset-0 z-0">
+<img alt="Cinematic background abstract" class="w-full h-full object-cover opacity-20 dark:opacity-40" src="https://lh3.googleusercontent.com/aida-public/AB6AXuD42KMmMxbelhf-Y1WaclpblcOhS2L3cuWxLtIv-qEj7XyUoR-FOyL0rQlVqt5IAv7Fudsh3IlF58V_gySWkfFqd9eVoQ3fHI0cSgXjB_FdL903AWdol5SfRX6ZkOFMSpT719O536PIKk26NS8vAkPoYtZGqCTRO3uvPnP_ezZ88L4nks7s53lZKWiucj8y4B4Z-ymzn9EVnrD4gN3g4LdMvEHi5b63ykZC8dqg08XO7Gx7iwHQP9ahKbV_ymoUBCU-8B1kgmKh-vo"/>
+<div class="absolute inset-0 bg-gradient-to-t from-background-light dark:from-background-dark via-transparent to-transparent"></div>
+</div>
+<div class="relative z-10 glassmorphism p-12 lg:p-24 flex flex-col items-center text-center">
+<div class="mb-6 p-4 rounded-3xl bg-white/10 backdrop-blur-md border border-white/20">
+<span class="material-icons-round text-5xl text-primary">movie_filter</span>
+</div>
+<h1 class="text-4xl lg:text-7xl font-800 mb-6 tracking-tight">
+                    Your Personalized <span class="text-transparent bg-clip-text bg-gradient-to-r from-primary to-secondary">Cinema</span>
+</h1>
+<p class="text-lg lg:text-xl text-slate-600 dark:text-slate-400 max-w-2xl mb-10 leading-relaxed">
+                    Discover movies and TV shows tailored to your taste. Rate, review, and build your perfect watchlist with our AI-powered recommendations.
+                </p>
+<div class="flex flex-col sm:flex-row gap-4 w-full sm:w-auto">
+<button class="px-8 py-4 bg-gradient-to-r from-primary to-secondary text-white font-bold rounded-2xl shadow-xl shadow-primary/25 hover:scale-105 transition-transform active:scale-95 flex items-center justify-center gap-2">
+<span class="material-icons-round">play_arrow</span>
+                        Explore Now
+                    </button>
+<button class="px-8 py-4 bg-white dark:bg-slate-800 font-bold rounded-2xl border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors flex items-center justify-center gap-2">
+<span class="material-icons-round text-primary">bookmark_border</span>
+                        My Watchlist
+                    </button>
+</div>
+</div>
+</section>
+<section>
+<div class="flex items-center justify-between mb-8">
+<div class="flex items-center gap-3">
+<div class="w-10 h-10 rounded-xl bg-amber-100 dark:bg-amber-900/30 flex items-center justify-center">
+<span class="material-icons-round text-amber-500">auto_awesome</span>
+</div>
+<h2 class="text-2xl font-800">Recommended For You</h2>
+</div>
+<div class="flex gap-2">
+<button class="w-10 h-10 rounded-full border border-slate-200 dark:border-slate-800 flex items-center justify-center hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
+<span class="material-icons-round">chevron_left</span>
+</button>
+<button class="w-10 h-10 rounded-full border border-slate-200 dark:border-slate-800 flex items-center justify-center hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
+<span class="material-icons-round">chevron_right</span>
+</button>
+</div>
+</div>
+<div class="flex gap-6 overflow-x-auto pb-8 snap-x no-scrollbar">
+<div class="flex-none w-64 snap-start group movie-card">
+<div class="relative aspect-[2/3] rounded-2xl overflow-hidden mb-4 bg-slate-200 dark:bg-slate-800">
+<img alt="The Grand Odyssey" class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110" src="https://lh3.googleusercontent.com/aida-public/AB6AXuA72OGlo49lzCX4ag28y-k_B6LIF5wty6ZQ0nuZ7yvPabUAkbuQSLtomkX5bOWQrzJ2g0fEl8MYyWE5892YZinUnC8l1_cAEyI9-tm3a8RO4-FK_Ye4ibOIeRg8ISWB0K0yuCSPy8SUlajllxoITQ4rtieegXWwk7nuq3xRCbq1YXlJMYTiU8NzqqDESpvCaTgcMdfLDsKrXKA8hkn7-1CTuCUsxeUxXCqhfSPFG4CYUwI0w9YyGAN8USExSMVSR84_9-vgjZRg4wc"/>
+<div class="movie-overlay absolute inset-0 bg-black/60 opacity-0 transition-opacity duration-300 flex flex-col justify-end p-5">
+<button class="w-full py-2.5 bg-primary text-white rounded-xl font-semibold text-sm mb-2 flex items-center justify-center gap-1">
+<span class="material-icons-round text-sm">play_circle</span> Watch Now
+                            </button>
+<button class="w-full py-2.5 bg-white/20 backdrop-blur-md text-white rounded-xl font-semibold text-sm flex items-center justify-center gap-1">
+<span class="material-icons-round text-sm">add</span> Add List
+                            </button>
+</div>
+<div class="absolute top-3 right-3 px-2 py-1 rounded-lg bg-black/60 backdrop-blur-md text-white text-xs font-bold flex items-center gap-1">
+<span class="material-icons-round text-[14px] text-amber-400">star</span> 4.9
+                        </div>
+</div>
+<h3 class="font-bold truncate group-hover:text-primary transition-colors">The Grand Odyssey</h3>
+<p class="text-sm text-slate-500">Sci-Fi • 2024</p>
+</div>
+<div class="flex-none w-64 snap-start group movie-card">
+<div class="relative aspect-[2/3] rounded-2xl overflow-hidden mb-4 bg-slate-200 dark:bg-slate-800">
+<img alt="Midnight Chronicles" class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110" src="https://lh3.googleusercontent.com/aida-public/AB6AXuA2e2V7OZ246BR9S4tAty7GMmJ3qmgR1PNXqPdpPkaDZHrcCc8gqK_eoXqTx_QkW4q2Adwz4dRh_G7wjmX1iV9ZDYlefw6KFFWje2U1eYSvFgNk4HN_hqkyUI6oT-sQQUctPbS2t3Gh6rhkUlnJa4d719utwBTfhqJRjcFSl-PKTkusgN-7AKOVoQDaOGOc12ZxUjQKq_fj0icLViMpjD3Z-dFJTzlt9fbKXl7IwccMvXiTLjn-Wztev0Xk-vDkrZEz7cbX9V2KHcY"/>
+<div class="movie-overlay absolute inset-0 bg-black/60 opacity-0 transition-opacity duration-300 flex flex-col justify-end p-5">
+<button class="w-full py-2.5 bg-primary text-white rounded-xl font-semibold text-sm mb-2 flex items-center justify-center gap-1">
+<span class="material-icons-round text-sm">play_circle</span> Watch Now
+                            </button>
+<button class="w-full py-2.5 bg-white/20 backdrop-blur-md text-white rounded-xl font-semibold text-sm flex items-center justify-center gap-1">
+<span class="material-icons-round text-sm">add</span> Add List
+                            </button>
+</div>
+<div class="absolute top-3 right-3 px-2 py-1 rounded-lg bg-black/60 backdrop-blur-md text-white text-xs font-bold flex items-center gap-1">
+<span class="material-icons-round text-[14px] text-amber-400">star</span> 4.7
+                        </div>
+</div>
+<h3 class="font-bold truncate group-hover:text-primary transition-colors">Midnight Chronicles</h3>
+<p class="text-sm text-slate-500">Mystery • 2024</p>
+</div>
+<div class="flex-none w-64 snap-start group movie-card">
+<div class="relative aspect-[2/3] rounded-2xl overflow-hidden mb-4 bg-slate-200 dark:bg-slate-800">
+<img alt="Silent Echoes" class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110" src="https://lh3.googleusercontent.com/aida-public/AB6AXuDnyu-cIg1eMludqBENwEVdy4eJxL7HNzDBcojvjKDB9eu-aSJEnrrW2r4ktHttlYJHUR1dH5XR4hsZH_a2EF3vO9ORY4V4Ej3ik9j5vUMzakeAuo_lI8I5JUEiskjClXOfO6bBDC3O559dI8hzlVaWD050c_EvtqOz1lxRMQs0ZoZFEYglJomP0lhugS1mU5QQPj62Qf9ITwdJxepf8YhxjuK36ABcm0TS9jqn5LMVo4FBQ0wjUKmVDVr9umvKCgIOvTvHvse95vw"/>
+<div class="movie-overlay absolute inset-0 bg-black/60 opacity-0 transition-opacity duration-300 flex flex-col justify-end p-5">
+<button class="w-full py-2.5 bg-primary text-white rounded-xl font-semibold text-sm mb-2 flex items-center justify-center gap-1">
+<span class="material-icons-round text-sm">play_circle</span> Watch Now
+                            </button>
+<button class="w-full py-2.5 bg-white/20 backdrop-blur-md text-white rounded-xl font-semibold text-sm flex items-center justify-center gap-1">
+<span class="material-icons-round text-sm">add</span> Add List
+                            </button>
+</div>
+<div class="absolute top-3 right-3 px-2 py-1 rounded-lg bg-black/60 backdrop-blur-md text-white text-xs font-bold flex items-center gap-1">
+<span class="material-icons-round text-[14px] text-amber-400">star</span> 4.5
+                        </div>
+</div>
+<h3 class="font-bold truncate group-hover:text-primary transition-colors">Silent Echoes</h3>
+<p class="text-sm text-slate-500">Drama • 2023</p>
+</div>
+<div class="flex-none w-64 snap-start group movie-card">
+<div class="relative aspect-[2/3] rounded-2xl overflow-hidden mb-4 bg-slate-200 dark:bg-slate-800">
+<img alt="Lost in Neon" class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110" src="https://lh3.googleusercontent.com/aida-public/AB6AXuDHH6sEYAUvfp95yyPWrCYZURZ1a3jsOc7jqYdHmxEWuPCj0QqdcwJgXOdB3X49HcCAGEPH0D-tASzSV6-vmkbwMmOSFeEx7Dz5a_0jIrvSd6LMebziEqpI-aS4xQq15J-X1nHv0eFvv5POcVnzjH3H-WVImLy-5Vl2kSdyLr-DEeaVoYoQtHUxEssjTksy34qwct97IJE6YyJIdRYIA_WQSEskJ0ycrKIufSq4Gt35t_nPhXUIkWZ1GkxJZ9JfJuDdlp6bKVKzKoY"/>
+<div class="movie-overlay absolute inset-0 bg-black/60 opacity-0 transition-opacity duration-300 flex flex-col justify-end p-5">
+<button class="w-full py-2.5 bg-primary text-white rounded-xl font-semibold text-sm mb-2 flex items-center justify-center gap-1">
+<span class="material-icons-round text-sm">play_circle</span> Watch Now
+                            </button>
+<button class="w-full py-2.5 bg-white/20 backdrop-blur-md text-white rounded-xl font-semibold text-sm flex items-center justify-center gap-1">
+<span class="material-icons-round text-sm">add</span> Add List
+                            </button>
+</div>
+<div class="absolute top-3 right-3 px-2 py-1 rounded-lg bg-black/60 backdrop-blur-md text-white text-xs font-bold flex items-center gap-1">
+<span class="material-icons-round text-[14px] text-amber-400">star</span> 4.8
+                        </div>
+</div>
+<h3 class="font-bold truncate group-hover:text-primary transition-colors">Lost in Neon</h3>
+<p class="text-sm text-slate-500">Cyberpunk • 2024</p>
+</div>
+<div class="flex-none w-64 snap-start group movie-card">
+<div class="relative aspect-[2/3] rounded-2xl overflow-hidden mb-4 bg-slate-200 dark:bg-slate-800">
+<img alt="Arctic Venture" class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110" src="https://lh3.googleusercontent.com/aida-public/AB6AXuDxULQd6OfoDCbFcFidT4W1-2trm9lx-WhF9W2KTcI2zpWyRZ21A0rJVcOZft63u-gF1k21ED7_pTx8ACuWnrzW0qdg5chCmRXjBLZCbeic7nzpgObyVbgi2E8hI-cDh78e2JdzbKthBZWrN755UOP6_5nU-YMsYMSl8DyfjMIWVw12pPG3T943Jbt3deiJuPRI1fMqC02ObKsb9y5HEbDRWwkyWFOZ7ZQVRtRmx9GyHWZomuqAobR6EW1P18DnNrgMbQDkukhd8PE"/>
+<div class="movie-overlay absolute inset-0 bg-black/60 opacity-0 transition-opacity duration-300 flex flex-col justify-end p-5">
+<button class="w-full py-2.5 bg-primary text-white rounded-xl font-semibold text-sm mb-2 flex items-center justify-center gap-1">
+<span class="material-icons-round text-sm">play_circle</span> Watch Now
+                            </button>
+<button class="w-full py-2.5 bg-white/20 backdrop-blur-md text-white rounded-xl font-semibold text-sm flex items-center justify-center gap-1">
+<span class="material-icons-round text-sm">add</span> Add List
+                            </button>
+</div>
+<div class="absolute top-3 right-3 px-2 py-1 rounded-lg bg-black/60 backdrop-blur-md text-white text-xs font-bold flex items-center gap-1">
+<span class="material-icons-round text-[14px] text-amber-400">star</span> 4.6
+                        </div>
+</div>
+<h3 class="font-bold truncate group-hover:text-primary transition-colors">Arctic Venture</h3>
+<p class="text-sm text-slate-500">Adventure • 2024</p>
+</div>
+<div class="flex-none w-64 snap-start group movie-card">
+<div class="relative aspect-[2/3] rounded-2xl overflow-hidden mb-4 bg-slate-200 dark:bg-slate-800">
+<img alt="The Last Sanctuary" class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110" src="https://lh3.googleusercontent.com/aida-public/AB6AXuC_nnvKl2N9-9I_8TQ0vgcthyiaOFXwE3KgOfS0vDCiZIoRVGRpq8nlO8Vi1bOnFjTB1iRQZxQZ2qj0veCz6SMtPD4Wogx0eQ2QllgFGojwqrZoiZgXvW4qeOc_SXqbNqhM1IzHphwTk4cr_e3AItp6OXPnMboOzAMz98qyJ8FCAOZzp8dqZSargpW0u-awHqK6rbIw5pp9kPeCM5OorvWxgHjpfGPSqTl01NZDI1OJ_BcTXmEX2QITzQ3NeGNq7j5qKvnGFby0jxM"/>
+<div class="movie-overlay absolute inset-0 bg-black/60 opacity-0 transition-opacity duration-300 flex flex-col justify-end p-5">
+<button class="w-full py-2.5 bg-primary text-white rounded-xl font-semibold text-sm mb-2 flex items-center justify-center gap-1">
+<span class="material-icons-round text-sm">play_circle</span> Watch Now
+                            </button>
+<button class="w-full py-2.5 bg-white/20 backdrop-blur-md text-white rounded-xl font-semibold text-sm flex items-center justify-center gap-1">
+<span class="material-icons-round text-sm">add</span> Add List
+                            </button>
+</div>
+<div class="absolute top-3 right-3 px-2 py-1 rounded-lg bg-black/60 backdrop-blur-md text-white text-xs font-bold flex items-center gap-1">
+<span class="material-icons-round text-[14px] text-amber-400">star</span> 4.9
+                        </div>
+</div>
+<h3 class="font-bold truncate group-hover:text-primary transition-colors">The Last Sanctuary</h3>
+<p class="text-sm text-slate-500">Thriller • 2024</p>
+</div>
+</div>
+</section>
+<section class="grid grid-cols-1 md:grid-cols-3 gap-6 mt-12 pb-20">
+<div class="p-8 rounded-3xl bg-slate-100 dark:bg-slate-900/50 border border-slate-200 dark:border-slate-800 flex items-center gap-6">
+<div class="w-14 h-14 rounded-2xl bg-primary/10 flex items-center justify-center">
+<span class="material-icons-round text-primary text-3xl">verified</span>
+</div>
+<div>
+<h4 class="font-bold text-xl">4K Ultra HD</h4>
+<p class="text-slate-500 text-sm">Premium quality streaming</p>
+</div>
+</div>
+<div class="p-8 rounded-3xl bg-slate-100 dark:bg-slate-900/50 border border-slate-200 dark:border-slate-800 flex items-center gap-6">
+<div class="w-14 h-14 rounded-2xl bg-secondary/10 flex items-center justify-center">
+<span class="material-icons-round text-secondary text-3xl">devices</span>
+</div>
+<div>
+<h4 class="font-bold text-xl">Multi-device</h4>
+<p class="text-slate-500 text-sm">Watch on any screen</p>
+</div>
+</div>
+<div class="p-8 rounded-3xl bg-slate-100 dark:bg-slate-900/50 border border-slate-200 dark:border-slate-800 flex items-center gap-6">
+<div class="w-14 h-14 rounded-2xl bg-indigo-500/10 flex items-center justify-center">
+<span class="material-icons-round text-indigo-500 text-3xl">offline_pin</span>
+</div>
+<div>
+<h4 class="font-bold text-xl">Offline Mode</h4>
+<p class="text-slate-500 text-sm">Download and watch later</p>
+</div>
+</div>
+</section>
+</main>
+
+</body></html>

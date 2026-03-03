@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -7,11 +8,14 @@
     <link rel="stylesheet" href="/css/styles.css">
     <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
 </head>
+
 <body>
     <!-- Header -->
     <header>
         <div class="header-content">
-            <a href="/index.html" class="logo">✦ MOVIESPHERE</a>
+            <a href="/index.html" class="logo">
+                <img src="/media/img/MovieSphereLogo.png" alt="MovieSphere" class="logo-img">
+            </a>
 
             <nav id="mainNav">
                 <!-- Navigation will be dynamically generated -->
@@ -47,12 +51,15 @@
         </section>
     </main>
 
-    <footer style="padding: 2.5rem; background: #1a1a1a; text-align: center; font-size: 1rem; border-top: 3px solid #9f7aea; color: rgba(255,255,255,0.7); margin-top: 3rem;">
+    <footer
+        style="padding: 2.5rem; background: #1a1a1a; text-align: center; font-size: 1rem; border-top: 3px solid #9f7aea; color: rgba(255,255,255,0.7); margin-top: 3rem;">
         <p> 2025 MovieSphere - Your Personalized Cinema</p>
         <p style="margin-top: 10px;">Made with by Tanmaya Raghuwanshi</p>
         <p style="margin-top: 15px;">
-            <a href="https://github.com/Tanmaya113" target="_blank" style="color: #667eea; margin: 0 10px; font-size: 1.5rem; text-decoration: none;">GitHub</a>
-            <a href="https://www.linkedin.com/in/tanmayaraghuwanshi" target="_blank" style="color: #667eea; margin: 0 10px; font-size: 1.5rem; text-decoration: none;">LinkedIn</a>
+            <a href="https://github.com/Tanmaya113" target="_blank"
+                style="color: #667eea; margin: 0 10px; font-size: 1.5rem; text-decoration: none;">GitHub</a>
+            <a href="https://www.linkedin.com/in/tanmayaraghuwanshi" target="_blank"
+                style="color: #667eea; margin: 0 10px; font-size: 1.5rem; text-decoration: none;">LinkedIn</a>
         </p>
     </footer>
 
@@ -68,7 +75,7 @@
                 // Try to get actual user from API
                 try {
                     currentUser = await API.Auth.getCurrentUser();
-                    
+
                     // If no user is logged in, use demo user
                     if (!currentUser) {
                         throw new Error('No user found');
@@ -102,7 +109,7 @@
             if (currentUser && currentUser.user) {
                 // Check if we're in guest mode
                 const isGuest = currentUser.user.isGuest === true;
-                
+
                 // Logged in navigation
                 nav.innerHTML = `
                     <a href="/index.html">Discover</a>
@@ -340,4 +347,5 @@
     <script src="js/auth.js"></script>
     <script src="js/watchlist.js"></script>
 </body>
+
 </html>

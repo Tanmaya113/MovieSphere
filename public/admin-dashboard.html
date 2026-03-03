@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -18,13 +19,14 @@
         }
 
         .admin-header-banner {
-            background: linear-gradient(135deg, rgba(0, 217, 255, 0.2) 0%, rgba(0, 217, 255, 0.1) 100%);
+            background: var(--gradient-primary);
             border: 1px solid var(--border-accent);
             border-radius: 20px;
             padding: 40px;
             margin-bottom: 30px;
             text-align: center;
-            box-shadow: 0 20px 60px rgba(0, 217, 255, 0.15);
+            box-shadow: var(--glow-strong);
+            backdrop-filter: blur(var(--glass-blur));
         }
 
         .admin-header-banner h1 {
@@ -58,7 +60,7 @@
         .stat-card:hover {
             transform: translateY(-4px);
             border-color: var(--border-accent);
-            box-shadow: 0 0 0 1px rgba(0, 217, 255, 0.2), 0 16px 40px rgba(0, 217, 255, 0.15);
+            box-shadow: var(--glow);
         }
 
         .stat-number {
@@ -66,8 +68,9 @@
             font-weight: bold;
             color: var(--text-primary);
             margin-bottom: 10px;
-            background: linear-gradient(135deg, #fff 0%, rgba(0, 217, 255, 0.8) 100%);
+            background: linear-gradient(135deg, var(--text-primary) 0%, var(--accent-primary) 100%);
             -webkit-background-clip: text;
+            background-clip: text;
             -webkit-text-fill-color: transparent;
         }
 
@@ -120,7 +123,7 @@
         .section-controls select:focus {
             outline: none;
             border-color: var(--border-accent);
-            box-shadow: 0 0 0 3px rgba(0, 217, 255, 0.15);
+            box-shadow: 0 0 0 3px var(--accent-glow);
         }
 
         .data-table {
@@ -144,7 +147,7 @@
         }
 
         .data-table th {
-            background: rgba(0, 217, 255, 0.08);
+            background: var(--glass-bg-strong);
             color: var(--text-primary);
             font-weight: 600;
             font-size: 13px;
@@ -249,15 +252,16 @@
         }
 
         .btn-primary {
-            background: rgba(0, 217, 255, 0.2);
+            background: var(--accent-glow);
             color: var(--border-accent);
             border: 1px solid var(--border-accent);
         }
 
         .btn-primary:hover {
-            background: rgba(0, 217, 255, 0.3);
+            background: var(--accent-primary);
+            color: var(--bg-primary);
             transform: translateY(-2px);
-            box-shadow: 0 4px 12px rgba(0, 217, 255, 0.3);
+            box-shadow: var(--glow);
         }
 
         .loading {
@@ -287,7 +291,7 @@
         }
 
         .badge-admin {
-            background: rgba(0, 217, 255, 0.2);
+            background: var(--accent-glow);
             color: var(--border-accent);
             border: 1px solid var(--border-accent);
         }
@@ -372,7 +376,7 @@
         }
 
         .pagination button:hover:not(:disabled) {
-            background: rgba(0, 217, 255, 0.15);
+            background: var(--accent-glow);
             border-color: var(--border-accent);
         }
 
@@ -382,16 +386,20 @@
         }
 
         .pagination button.active {
-            background: rgba(0, 217, 255, 0.2);
+            background: var(--accent-primary);
+            color: var(--bg-primary);
             border-color: var(--border-accent);
         }
     </style>
 </head>
+
 <body>
     <!-- Header -->
     <header>
         <div class="header-content">
-            <a href="/index.html" class="logo">✦ MOVIESPHERE</a>
+            <a href="/index.html" class="logo">
+                <img src="/media/img/MovieSphereLogo.png" alt="MovieSphere" class="logo-img">
+            </a>
 
             <nav id="mainNav">
                 <a href="/index.html">Discover</a>
@@ -482,7 +490,8 @@
         <div class="admin-section">
             <h2>⭐ Ratings Management</h2>
             <div class="section-controls">
-                <input type="text" id="ratingSearch" placeholder="Search by username..." style="flex: 1; min-width: 200px;">
+                <input type="text" id="ratingSearch" placeholder="Search by username..."
+                    style="flex: 1; min-width: 200px;">
                 <select id="ratingFilter">
                     <option value="all">All Content</option>
                     <option value="movie">Movies Only</option>
@@ -627,7 +636,7 @@
 
                 const data = await API.Admin.getUsers(search, filter, sort, page);
                 const usersTable = document.getElementById('usersTable');
-                
+
                 if (!data.users || data.users.length === 0) {
                     usersTable.innerHTML = '<p style="text-align:center;color:var(--text-muted);padding:20px;">No users found</p>';
                     document.getElementById('usersPagination').innerHTML = '';
@@ -691,7 +700,7 @@
 
                 const data = await API.Admin.getReviews(search, filter, sort, page);
                 const reviewsTable = document.getElementById('reviewsTable');
-                
+
                 if (!data.reviews || data.reviews.length === 0) {
                     reviewsTable.innerHTML = '<p style="text-align:center;color:var(--text-muted);padding:20px;">No reviews found</p>';
                     document.getElementById('reviewsPagination').innerHTML = '';
@@ -758,11 +767,11 @@
                 ]);
 
                 const analyticsContent = document.getElementById('analyticsContent');
-                
-                const recentGrowth = userGrowth.data && userGrowth.data.length > 0 ? 
+
+                const recentGrowth = userGrowth.data && userGrowth.data.length > 0 ?
                     userGrowth.data.reduce((sum, item) => sum + item.count, 0) : 0;
-                
-                const topItem = topContent.topContent && topContent.topContent.length > 0 ? 
+
+                const topItem = topContent.topContent && topContent.topContent.length > 0 ?
                     topContent.topContent[0] : null;
 
                 analyticsContent.innerHTML = `
@@ -821,10 +830,10 @@
             }
 
             let html = '';
-            
+
             // Previous button
             html += `<button onclick="${callback.name}(${currentPage - 1})" ${currentPage === 1 ? 'disabled' : ''}>Previous</button>`;
-            
+
             // Page numbers
             for (let i = 1; i <= totalPages; i++) {
                 if (i === 1 || i === totalPages || (i >= currentPage - 1 && i <= currentPage + 1)) {
@@ -833,10 +842,10 @@
                     html += '<span style="color:var(--text-muted);padding:0 10px;">...</span>';
                 }
             }
-            
+
             // Next button
             html += `<button onclick="${callback.name}(${currentPage + 1})" ${currentPage === totalPages ? 'disabled' : ''}>Next</button>`;
-            
+
             container.innerHTML = html;
         }
 
@@ -850,7 +859,7 @@
 
                 const data = await API.Admin.getRatings(search, filter, sort, page);
                 const ratingsTable = document.getElementById('ratingsTable');
-                
+
                 if (!data.ratings || data.ratings.length === 0) {
                     ratingsTable.innerHTML = '<p style="text-align:center;color:var(--text-muted);padding:20px;">No ratings found</p>';
                     document.getElementById('ratingsPagination').innerHTML = '';
@@ -867,7 +876,7 @@
 
                 function getRatingEmoji(rating) {
                     const values = [5, 4, 2.5, 1];
-                    const closest = values.reduce((prev, curr) => 
+                    const closest = values.reduce((prev, curr) =>
                         Math.abs(curr - rating) < Math.abs(prev - rating) ? curr : prev
                     );
                     return ratingEmojis[closest] || '⭐';
@@ -935,7 +944,7 @@
 
         async function deleteUser(userId, username) {
             if (!confirm(`Are you sure you want to delete user "${username}"? This will permanently delete all their data and cannot be undone!`)) return;
-            
+
             try {
                 await API.Admin.deleteUser(userId);
                 API.showToast('User deleted successfully', 'success');
@@ -993,4 +1002,5 @@
         init();
     </script>
 </body>
+
 </html>

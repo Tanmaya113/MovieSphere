@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -12,17 +13,18 @@
             align-items: center;
             justify-content: center;
             padding: 20px;
-            background: #0a0e27;
+            background: var(--bg-primary);
         }
 
         .auth-card {
-            background: linear-gradient(145deg, #1a1f3a, #0f1123);
-            border: 1px solid #2d3561;
-            border-radius: 20px;
+            background: var(--glass-bg);
+            backdrop-filter: blur(var(--glass-blur));
+            border: 1px solid var(--border-color);
+            border-radius: 24px;
             padding: 40px;
             max-width: 450px;
             width: 100%;
-            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5);
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5), 0 0 40px rgba(72, 202, 228, 0.1);
         }
 
         .auth-logo {
@@ -33,17 +35,14 @@
         .auth-logo h1 {
             font-size: 32px;
             font-weight: bold;
-            color: white;
+            color: var(--text-primary);
             margin: 0;
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            -webkit-background-clip: text;
-            -webkit-text-fill-color: transparent;
-            background-clip: text;
+            text-shadow: var(--glow);
         }
 
         .auth-card h2 {
             text-align: center;
-            color: white;
+            color: var(--text-primary);
             margin-bottom: 30px;
             font-size: 24px;
         }
@@ -54,7 +53,7 @@
 
         .form-group label {
             display: block;
-            color: rgba(255, 255, 255, 0.9);
+            color: var(--text-secondary);
             margin-bottom: 8px;
             font-size: 14px;
         }
@@ -62,18 +61,19 @@
         .form-group input {
             width: 100%;
             padding: 12px 15px;
-            background: rgba(255, 255, 255, 0.1);
-            border: 1px solid #2d3561;
-            border-radius: 8px;
-            color: white;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            color: var(--text-primary);
             font-size: 14px;
-            transition: all 0.3s;
+            transition: all var(--transition-normal);
         }
 
         .form-group input:focus {
             outline: none;
-            border-color: #667eea;
-            background: rgba(255, 255, 255, 0.15);
+            border-color: var(--accent-primary);
+            background: rgba(255, 255, 255, 0.08);
+            box-shadow: 0 0 0 3px var(--accent-glow);
         }
 
         .form-group input.valid {
@@ -101,62 +101,73 @@
         .btn-primary {
             width: 100%;
             padding: 14px;
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            border: none;
+            background: var(--accent-primary);
+            border: 1px solid var(--accent-primary);
             border-radius: 25px;
-            color: white;
+            color: var(--bg-primary);
             font-size: 16px;
             font-weight: bold;
             cursor: pointer;
-            transition: transform 0.3s;
+            transition: all var(--transition-normal);
+            box-shadow: 0 4px 15px var(--accent-glow);
         }
 
         .btn-primary:hover:not(:disabled) {
-            transform: scale(1.02);
+            transform: translateY(-2px) scale(1.02);
+            box-shadow: 0 0 30px rgba(72, 202, 228, 0.6), 0 8px 20px rgba(72, 202, 228, 0.4);
+            background: var(--accent-secondary);
         }
 
         .btn-primary:disabled {
             opacity: 0.6;
             cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
         }
 
         .auth-link {
             text-align: center;
             margin-top: 20px;
-            color: rgba(255, 255, 255, 0.7);
+            color: var(--text-secondary);
             font-size: 14px;
         }
 
         .auth-link a {
-            color: #667eea;
+            color: var(--accent-primary);
             text-decoration: none;
             font-weight: bold;
+            transition: color var(--transition-fast);
         }
 
         .auth-link a:hover {
             text-decoration: underline;
+            color: var(--accent-secondary);
         }
 
         .spinner {
             display: inline-block;
             width: 14px;
             height: 14px;
-            border: 2px solid rgba(255, 255, 255, 0.3);
-            border-top-color: white;
+            border: 2px solid var(--border-color);
+            border-top-color: var(--bg-primary);
             border-radius: 50%;
             animation: spin 0.6s linear infinite;
         }
 
         @keyframes spin {
-            to { transform: rotate(360deg); }
+            to {
+                transform: rotate(360deg);
+            }
         }
     </style>
 </head>
+
 <body>
     <div class="auth-container">
         <div class="auth-card">
             <div class="auth-logo">
-                <h1>✦ MOVIESPHERE</h1>
+                <img src="/media/img/MovieSphereLogo.png" alt="MovieSphere" class="logo-img"
+                    style="height: 80px; margin-bottom: 1rem;">
             </div>
 
             <h2>Join MovieSphere</h2>
@@ -164,7 +175,8 @@
             <form id="signupForm">
                 <div class="form-group">
                     <label for="username">Username</label>
-                    <input type="text" id="username" name="username" required autocomplete="username" minlength="3" maxlength="30">
+                    <input type="text" id="username" name="username" required autocomplete="username" minlength="3"
+                        maxlength="30">
                     <div class="form-error" id="usernameError"></div>
                     <div class="form-success" id="usernameSuccess"></div>
                 </div>
@@ -178,14 +190,16 @@
 
                 <div class="form-group">
                     <label for="password">Password</label>
-                    <input type="password" id="password" name="password" required autocomplete="new-password" minlength="8">
+                    <input type="password" id="password" name="password" required autocomplete="new-password"
+                        minlength="8">
                     <div class="form-error" id="passwordError"></div>
                     <div class="form-success" id="passwordSuccess"></div>
                 </div>
 
                 <div class="form-group">
                     <label for="confirmPassword">Confirm Password</label>
-                    <input type="password" id="confirmPassword" name="confirmPassword" required autocomplete="new-password">
+                    <input type="password" id="confirmPassword" name="confirmPassword" required
+                        autocomplete="new-password">
                     <div class="form-error" id="confirmPasswordError"></div>
                     <div class="form-success" id="confirmPasswordSuccess"></div>
                 </div>
@@ -327,4 +341,5 @@
         });
     </script>
 </body>
+
 </html>
