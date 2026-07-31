@@ -1,0 +1,43 @@
+{
+  "num_users": 610,
+  "num_movies": 9724,
+  "num_genres": 18,
+  "tag_dim": 32,
+  "gmf_dim": 32,
+  "mlp_dim": 64,
+  "mlp_layers": [
+    256,
+    128,
+    64,
+    32
+  ],
+  "dropout": 0.2,
+  "test_rmse": 1.0717,
+  "test_mae": 0.8502,
+  "hit_rate_10": 0.4595,
+  "ndcg_10": 0.2929,
+  "baseline_rmse": 0.9232,
+  "baseline_mae": 0.7138,
+  "genre_list": [
+    "Action",
+    "Adventure",
+    "Animation",
+    "Children",
+    "Comedy",
+    "Crime",
+    "Documentary",
+    "Drama",
+    "Fantasy",
+    "Film-Noir",
+    "Horror",
+    "Musical",
+    "Mystery",
+    "Romance",
+    "Sci-Fi",
+    "Thriller",
+    "War",
+    "Western"
+  ],
+  "trained_on": "2026-03",
+  "dataset": "MovieLens-small (ml-latest-small)"
+}
