@@ -3,6 +3,8 @@ process.env.JWT_SECRET = 'test-secret-that-is-long-enough-123';
 process.env.MONGODB_URI = 'unused';
 process.env.TMDB_API_KEY = 'unused';
 process.env.FRONTEND_URL = 'http://localhost';
+// Keep real mail settings in backend/.env out of the tests
+for (const key of ['BREVO_API_KEY', 'EMAIL_FROM', 'EMAIL_SERVICE']) process.env[key] = '';
 
 const mongoose = require('mongoose');
 const request = require('supertest');

@@ -22,6 +22,9 @@ const env = {
     baseUrl: process.env.TMDB_BASE_URL
   },
   email: {
+    // Brevo sends over HTTPS; free hosts such as Render block normal mail ports
+    brevoKey: process.env.BREVO_API_KEY,
+    from: process.env.EMAIL_FROM || process.env.CONTACT_EMAIL,
     service: process.env.EMAIL_SERVICE,
     user: process.env.EMAIL_USER,
     password: process.env.EMAIL_PASSWORD

@@ -33,7 +33,7 @@ Open http://localhost:5055. The demo fills a throwaway in-memory database with s
 2. Run `npm run dev` and open http://localhost:5000.
 3. To make yourself an admin, set `role` to `"admin"` on your user in the `users` collection.
 
-Without email settings, password reset links are printed in the server console during development.
+Without email settings, password reset links are printed in the server console during development. To send them for real, create a free [Brevo](https://www.brevo.com) account, verify a sender, and set `BREVO_API_KEY` and `EMAIL_FROM`.
 
 ## What it does
 
