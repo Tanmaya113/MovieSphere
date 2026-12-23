@@ -1,6 +1,6 @@
 import { html, mount, $, $$ } from '../lib/html.js';
 import { api } from '../lib/api.js';
-import { setupPage, card, personCard, skeletons, emptyState, errorState, setTitle, toastError } from '../lib/ui.js';
+import { setupPage, card, personCard, skeletons, emptyState, errorState, setTitle, toastError, savedPlace, rememberPlace, returnTo } from '../lib/ui.js';
 
 const TYPES = [['multi', 'Everything'], ['movie', 'Movies'], ['tv', 'Shows'], ['person', 'People']];
 const params = new URLSearchParams(location.search);
@@ -9,13 +9,15 @@ let type = TYPES.some(([v]) => v === params.get('type')) ? params.get('type') : 
 let page = 1;
 let latest = 0;
 
-async function load(more = false) {
+async function load(more = false, pages = 1) {
   const turn = ++latest;
   const grid = $('#results');
   if (!more) { page = 1; mount(grid, skeletons(12)); mount('#people', ''); mount('#empty', ''); $('#more').hidden = true; }
   try {
-    const data = await api.catalogue.search(text, { type, page: more ? page + 1 : 1 });
+    const wanted = more ? [page + 1] : Array.from({ length: pages }, (_, i) => i + 1);
+    const loaded = await Promise.all(wanted.map((p) => api.catalogue.search(text, { type, page: p })));
     if (turn !== latest) return;
+    const data = { ...loaded.at(-1), results: loaded.flatMap((d) => d.results), people: loaded.flatMap((d) => d.people || []) };
     page = data.page;
     const people = data.people || [];
     const person = (p) => personCard(p, p.knownFor.join(', '));
@@ -57,7 +59,10 @@ if (text) {
   $('#heading').textContent = `Results for “${text}”`;
   setTitle(text);
   paintTabs();
-  load();
+  const place = savedPlace();
+  rememberPlace(() => page);
+  await load(false, Math.min(place.pages, 10));
+  if (place.y) returnTo(place.y);
 } else {
   $('#tabs').hidden = true;
   mount('#empty', emptyState('What are you looking for?', 'Type a title, an actor or a director in the search box above.'));

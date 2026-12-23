@@ -2,6 +2,12 @@
 
 Find what to watch next. Browse films and shows, keep a watchlist, give one of four plain verdicts, and get picks that tell you why they were chosen.
 
+![Home page with a trending film](docs/home.jpg)
+
+| Picks with reasons | Title page |
+|---|---|
+| ![Picks that say why they were chosen](docs/picks.jpg) | ![Verdicts and where to watch](docs/title.jpg) |
+
 | Verdict | Meaning |
 |---|---|
 | Trash | Waste of time |
@@ -71,16 +77,28 @@ ML/
 
 ### Recommendations
 
-`ML/build_recommender.py` learns which films are liked by the same people from the MovieLens small dataset (an EASE model) and writes the closest matches for 2,803 films to `backend/data/similar-movies.json`. The server blends those with TMDb's own suggestions, which also cover shows and newer films.
+Picks combine three sources:
 
-Results on held-out ratings, compared with recommending the most popular films:
+1. **A model of shared taste.** `ML/build_recommender.py` learns which films are liked by the same people from the MovieLens small dataset (an EASE model) and writes the 80 closest matches for each of 2,803 films to `backend/data/similar-movies.json`. MovieLens stops at 2018 and is mostly English-language.
+2. **TMDb's own suggestions** for the same titles, which add shows and newer films.
+3. **TMDb searches in the languages and genres you like.** These cover Hindi, Telugu, Korean and other films the model has never seen.
+
+`backend/utils/recommendations.js` then ranks everything by how alike the titles are, your languages and genres, your dislikes and the film's score. If you only like family films, it keeps other films away. "Not interested" removes a pick for good.
+
+The model on its own, on held-out ratings, compared with recommending the most popular films:
 
 | | Popular films | MovieSphere model |
 |---|---|---|
-| Existing users, hit rate at 10 | 0.40 | 0.56 |
-| New users after 5 likes, NDCG at 10 | 0.56 | 0.69 |
+| Existing users, catalogue recall at 10 | 0.09 | 0.15 |
+| Existing users, NDCG at 10 | 0.23 | 0.30 |
+| Existing users, hit rate at 10 | 0.40 | 0.52 |
+| New users after 5 likes, catalogue recall at 10 | 0.25 | 0.32 |
+| New users after 5 likes, NDCG at 10 | 0.56 | 0.61 |
+| New users after 5 likes, hit rate at 10 | 0.80 | 0.74 |
 
-The test groups are small (25 existing and 46 new users), so treat these as a direction, not a precise score. Full numbers are in `ML/artifacts/item_model_metrics.json`.
+Catalogue recall is the closest to real use: how many of a person's later favourites appear in a top 10 chosen from the whole catalogue. Hit rate and NDCG are easier tests that rank one later favourite against 99 random films. For new users the model beats popularity on recall and NDCG but not on hit rate.
+
+The test groups are small (25 existing and 46 new users), so treat these as a direction, not a precise score. They measure the exact table the site loads, but not the TMDb sources or the final ranking, because MovieLens has no data for those. `npm run check:picks --prefix backend` prints live picks for nine different tastes so the final ranking can be judged by eye. Full numbers are in `ML/artifacts/item_model_metrics.json`.
 
 To rebuild:
 
@@ -91,7 +109,7 @@ python ML/build_recommender.py
 
 ### Security
 
-Passwords are hashed with bcrypt and sessions use HTTP-only cookies that are cancelled when a password changes. All user text is escaped, a strict content security policy blocks inline scripts, input is validated on the server, and login routes are rate limited.
+Passwords are hashed with bcrypt and sessions use HTTP-only cookies that stop working on logout or a password change. Changing the email needs the password. All user text is escaped, a strict content security policy blocks inline scripts, input is validated on the server, and login routes are rate limited.
 
 ## Tests
 

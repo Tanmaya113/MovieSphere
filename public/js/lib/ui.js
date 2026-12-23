@@ -13,6 +13,19 @@ export const formatNumber = (n, options) => new Intl.NumberFormat(undefined, opt
 export const plural = (n, one, many = `${one}s`) => `${formatNumber(n)} ${n === 1 ? one : many}`;
 export const setTitle = (text) => { document.title = `${text} - MovieSphere`; };
 
+/**
+ * For lists with "Show more": keeps the number of loaded pages and the scroll
+ * position in the history entry, so Back returns to the same place.
+ */
+export const savedPlace = () => history.state?.place || { pages: 1, y: 0 };
+export function rememberPlace(getPages) {
+  history.scrollRestoration = 'manual';
+  addEventListener('pagehide', () => {
+    history.replaceState({ ...history.state, place: { pages: getPages(), y: scrollY } }, '');
+  });
+}
+export const returnTo = (y) => scrollTo({ top: y, behavior: 'instant' });
+
 export function debounce(fn, ms) {
   let timer;
   return (...args) => {

@@ -1,6 +1,6 @@
 import { html, mount, $, $$ } from '../lib/html.js';
 import { api } from '../lib/api.js';
-import { setupPage, card, skeletons, emptyState, errorState, plural, setTitle, toastError } from '../lib/ui.js';
+import { setupPage, card, skeletons, emptyState, errorState, plural, setTitle, toastError, savedPlace, rememberPlace, returnTo } from '../lib/ui.js';
 
 const params = new URLSearchParams(location.search);
 const YEAR = new Date().getFullYear();
@@ -48,16 +48,21 @@ function paintFilters() {
   $$('#types button').forEach((b) => b.setAttribute('aria-pressed', String(b.value === state.type)));
   mount('#genres', genres.map((g) => html`
     <button class="chip" type="button" value="${g.id}" aria-pressed="${String(state.genres.has(String(g.id)))}">${g.name}</button>`));
+  // On phones the genres scroll sideways, so bring the chosen one into view
+  const chosen = $('#genres [aria-pressed="true"]');
+  if (chosen) $('#genres').scrollLeft = chosen.offsetLeft - $('#genres').offsetLeft - 24;
   for (const key of Object.keys(SELECTS)) $(`#${key}`).value = state[key];
   $('#maxRuntime').closest('.field').hidden = state.type === 'tv';
   $('#clear').hidden = !state.genres.size && !Object.keys(SELECTS).some((k) => state[k]);
+  const active = Object.keys(SELECTS).filter((k) => state[k] && !(k === 'maxRuntime' && state.type === 'tv')).length;
+  $('#filterToggle').textContent = active ? `Sort and filter (${active})` : 'Sort and filter';
   const names = genres.filter((g) => state.genres.has(String(g.id))).map((g) => g.name);
   const heading = `${names.length ? `${names.join(' and ')} ` : ''}${state.type === 'tv' ? 'shows' : 'movies'}`;
   $('#heading').textContent = names.length ? heading : `Browse ${heading}`;
   setTitle($('#heading').textContent);
 }
 
-async function load(more = false) {
+async function load(more = false, pages = 1) {
   request?.abort();
   request = new AbortController();
   const { signal } = request;
@@ -66,7 +71,9 @@ async function load(more = false) {
   const button = $('#more button');
   button.disabled = true;
   try {
-    const data = await api.catalogue.discover(state.type, { ...filters(), page: more ? page + 1 : 1 }, signal);
+    const wanted = more ? [page + 1] : Array.from({ length: pages }, (_, i) => i + 1);
+    const loaded = await Promise.all(wanted.map((p) => api.catalogue.discover(state.type, { ...filters(), page: p }, signal)));
+    const data = { ...loaded.at(-1), results: loaded.flatMap((d) => d.results) };
     page = data.page;
     // Rankings shift between pages, so the same title can arrive twice.
     const fresh = data.results.filter((r) => !shown.has(r.id) && shown.add(r.id));
@@ -116,6 +123,9 @@ $('#genres').addEventListener('click', (e) => {
   $(`#genres [value="${chip.value}"]`).focus();
 });
 $('#selects').addEventListener('change', (e) => { state[e.target.id] = e.target.value; update(); });
+$('#filterToggle').addEventListener('click', (e) => {
+  e.target.setAttribute('aria-expanded', String(e.target.getAttribute('aria-expanded') !== 'true'));
+});
 $('#clear').addEventListener('click', () => {
   state.genres.clear();
   for (const key of Object.keys(SELECTS)) state[key] = '';
@@ -126,4 +136,7 @@ $('#more button').addEventListener('click', () => load(true));
 mount('#results', skeletons(18));
 await Promise.all([setupPage(), loadGenres()]);
 paintFilters();
-load();
+const place = savedPlace();
+rememberPlace(() => page);
+await load(false, Math.min(place.pages, 10));
+if (place.y) returnTo(place.y);

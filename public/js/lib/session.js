@@ -13,6 +13,9 @@ export function loadSession() {
     } catch {
       session.offline = true; // accounts are down; browsing still works
     }
+    // Lets the next page reserve room for personal rows before it has asked.
+    if (session.user) localStorage.setItem('member', '1');
+    else if (!session.offline) localStorage.removeItem('member');
     if (session.user) {
       [session.saved, session.ratings] = await Promise.all([
         api.watchlist.ids().catch(() => ({})),

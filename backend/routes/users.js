@@ -1,10 +1,13 @@
 const express = require('express');
+const bcrypt = require('bcryptjs');
 const User = require('../models/User');
 const Watchlist = require('../models/Watchlist');
 const Rating = require('../models/Rating');
 const Review = require('../models/Review');
+const Dismissal = require('../models/Dismissal');
 const tmdb = require('../utils/tmdb');
 const { backfill } = require('../utils/snapshots');
+const { invalidate } = require('../utils/recommendations');
 const { auth, startSession, endSession } = require('../middleware/auth');
 const { publicUser, emailAddress, PASSWORD } = require('./auth');
 const { HttpError, wrap, text } = require('../utils/http');
@@ -21,11 +24,19 @@ router.get('/:userId', (req, res) => {
   res.json({ success: true, user: publicUser(req.user) });
 });
 
-/** PUT /api/users/:userId - change email or profile colour */
+/** PUT /api/users/:userId - change profile colour, or email with `currentPassword` */
 router.put('/:userId', wrap(async (req, res) => {
   const { user } = req;
   if (req.body.email !== undefined) {
     const email = emailAddress(req.body.email);
+    // Whoever controls the email can reset the password, so ask for it first.
+    if (email !== user.email) {
+      const password = text(req.body.currentPassword, 'Current password', { max: 200, trim: false });
+      const { password: hashed } = await User.findById(user._id).select('password');
+      if (!(await bcrypt.compare(password, hashed))) throw new HttpError(400, 'Current password is incorrect');
+      user.resetPasswordToken = null; // links sent to the old address stop working
+      user.resetPasswordExpires = null;
+    }
     if (await User.exists({ email, _id: { $ne: user._id } })) {
       throw new HttpError(409, 'That email already has an account');
     }
@@ -65,9 +76,10 @@ router.delete('/:userId', wrap(async (req, res) => {
     throw new HttpError(400, 'Make someone else an admin before deleting the only admin account');
   }
   const mine = { userId: user._id };
-  await Promise.all([Watchlist.deleteMany(mine), Rating.deleteMany(mine), Review.deleteMany(mine)]);
+  await Promise.all([Watchlist.deleteMany(mine), Rating.deleteMany(mine), Review.deleteMany(mine), Dismissal.deleteMany(mine)]);
   await user.deleteOne();
-  endSession(res);
+  invalidate(user._id);
+  await endSession(req, res);
   res.json({ success: true });
 }));
 

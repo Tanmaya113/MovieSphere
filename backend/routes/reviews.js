@@ -79,7 +79,7 @@ router.get('/:contentType/:contentId', optionalAuth, wrap(async (req, res) => {
       edited: r.updatedAt - r.createdAt > 60000,
       isModerated: r.isModerated,
       canEdit: isAuthor,
-      canDelete: isAuthor || isAdmin
+      canDelete: isAdmin || (isAuthor && !r.isModerated)
     };
   };
 
@@ -122,6 +122,10 @@ router.delete('/:reviewId', auth, wrap(async (req, res) => {
   const review = await findReview(req);
   if (!review.userId.equals(req.user._id) && req.user.role !== 'admin') {
     throw new HttpError(403, 'You can only delete your own review');
+  }
+  // Otherwise the author could post the same text again and undo the moderation.
+  if (review.isModerated && req.user.role !== 'admin') {
+    throw new HttpError(403, 'A moderator hid this review, so it can’t be deleted or replaced');
   }
   await review.deleteOne();
   res.json({ success: true });

@@ -3,6 +3,7 @@ const User = require('../models/User');
 const Review = require('../models/Review');
 const Watchlist = require('../models/Watchlist');
 const Rating = require('../models/Rating');
+const Dismissal = require('../models/Dismissal');
 const tmdb = require('../utils/tmdb');
 const { invalidate } = require('../utils/recommendations');
 const { auth } = require('../middleware/auth');
@@ -152,7 +153,7 @@ router.delete('/users/:userId', wrap(async (req, res) => {
   if (!user) throw new HttpError(404, 'User not found');
   if (user.role === 'admin') throw new HttpError(400, 'Remove admin access before deleting this user');
 
-  await Promise.all([Watchlist, Rating, Review].map((Model) => Model.deleteMany({ userId })));
+  await Promise.all([Watchlist, Rating, Review, Dismissal].map((Model) => Model.deleteMany({ userId })));
   await user.deleteOne();
   invalidate(userId);
   res.json({ success: true });

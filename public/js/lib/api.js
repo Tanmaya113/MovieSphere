@@ -83,6 +83,8 @@ export const api = {
     remove: (reviewId) => del(`/reviews/${reviewId}`)
   },
   recommendations: (limit) => call(`/recommendations${query({ limit })}`),
+  dismiss: (type, id) => put(`/recommendations/dismissed/${type}/${id}`, {}),
+  undismiss: (type, id) => del(`/recommendations/dismissed/${type}/${id}`),
   admin: {
     stats: () => call('/admin/stats').then((d) => d.stats),
     activity: (days) => call(`/admin/activity${query({ days })}`).then((d) => d.activity),

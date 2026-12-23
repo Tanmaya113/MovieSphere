@@ -1,8 +1,9 @@
-const { test, before, after, describe } = require('node:test');
+const { test, before, after, describe, mock } = require('node:test');
 const assert = require('node:assert/strict');
 const crypto = require('node:crypto');
 const { start, stop, newUser, request, state } = require('./helpers');
 const mongoose = require('mongoose');
+const tmdb = require('../utils/tmdb');
 
 let app;
 before(async () => { app = await start(); });
@@ -17,6 +18,37 @@ describe('accounts', () => {
     await me.post('/api/auth/logout').expect(200);
     const res = await me.get('/api/auth/me').expect(200);
     assert.equal(res.body.user, null);
+  });
+
+  test('a copied session stops working after logging out, other devices stay', async () => {
+    const me = await newUser(app);
+    const phone = request.agent(app);
+    const login = await phone.post('/api/auth/login').send(me.credentials).expect(200);
+    const copied = login.headers['set-cookie'][0].split(';')[0];
+    await phone.post('/api/auth/logout').expect(200);
+    assert.equal((await request(app).get('/api/auth/me').set('Cookie', copied)).body.user, null);
+    assert.ok((await me.get('/api/auth/me')).body.user);
+  });
+
+  test('changing the email needs the current password, changing the colour does not', async () => {
+    const me = await newUser(app);
+    const url = `/api/users/${me.user.id}`;
+    const email = `new-${me.user.email}`;
+    await me.put(url).send({ email }).expect(400);
+    await me.put(url).send({ email, currentPassword: 'wrong-password' }).expect(400);
+    assert.equal((await me.get('/api/auth/me')).body.user.email, me.user.email);
+    await me.put(url).send({ email, currentPassword: me.credentials.password }).expect(200);
+    assert.equal((await me.get('/api/auth/me')).body.user.email, email);
+    await me.put(url).send({ avatar: me.user.avatar }).expect(200);
+  });
+
+  test('repeated failed logins are blocked', async () => {
+    const limited = require('../app')({ rateLimits: true });
+    const attempt = () => request(limited).post('/api/auth/login').send({ email: 'nobody@example.com', password: 'wrong-password' });
+    const codes = [];
+    for (let i = 0; i < 40 && !codes.includes(429); i++) codes.push((await attempt()).status);
+    assert.equal(codes[0], 401);
+    assert.equal(codes.at(-1), 429);
   });
 
   test('never returns password data', async () => {
@@ -183,6 +215,12 @@ describe('reviews', () => {
     await admin.put(`/api/admin/reviews/${made.review.reviewId}/moderate`).send({ isModerated: true }).expect(200);
     const count = async (who) => (await who.get('/api/reviews/movie/301')).body.reviews.length;
     assert.deepEqual([await count(request(app)), await count(author), await count(admin)], [0, 1, 1]);
+    // Deleting and posting again would undo the moderation
+    await author.delete(`/api/reviews/${made.review.reviewId}`).expect(403);
+    const again = await author.post('/api/reviews').send({ ...movie(301), reviewText: body });
+    assert.ok(again.status >= 400);
+    assert.equal(await count(request(app)), 0);
+    await admin.delete(`/api/reviews/${made.review.reviewId}`).expect(200);
   });
 
   test('survives a deleted author', async () => {
@@ -241,6 +279,71 @@ describe('recommendations and stats', () => {
     assert.ok(recommendations.length >= 10);
     assert.ok(recommendations.every((r) => r.id !== 603));
     assert.equal(recommendations[0].reason.title, 'movie 603');
+  });
+
+  test('disliking only gets popular titles without the disliked genres', async () => {
+    const me = await newUser(app);
+    await me.post('/api/ratings').send({ ...movie(603), rating: 1 }).expect(200);
+    const { status, personalized } = (await me.get('/api/recommendations')).body;
+    assert.deepEqual([status, personalized], ['avoiding', false]);
+  });
+
+  test('"not interested" removes a pick and can be undone', async () => {
+    const me = await newUser(app);
+    await me.post('/api/ratings').send({ ...movie(603), rating: 5 });
+    const picks = async () => (await me.get('/api/recommendations?limit=30')).body.recommendations.map((r) => r.id);
+    const [first] = await picks();
+    await me.put(`/api/recommendations/dismissed/movie/${first}`).expect(200);
+    await me.put(`/api/recommendations/dismissed/movie/${first}`).expect(200);
+    assert.ok(!(await picks()).includes(first));
+    await me.delete(`/api/recommendations/dismissed/movie/${first}`).expect(200);
+    assert.ok((await picks()).includes(first));
+  });
+
+  test('a TMDb outage is reported as one and not remembered for an hour', async () => {
+    const me = await newUser(app);
+    await me.post('/api/ratings').send({ ...movie(603), rating: 5 });
+    const { fetchFromTmdb } = tmdb;
+    tmdb.clearCache();
+    tmdb.fetchFromTmdb = (path, params) => (path.startsWith('/movie/') ? Promise.reject(new Error('down')) : fetchFromTmdb(path, params));
+    try {
+      assert.equal((await me.get('/api/recommendations')).body.status, 'unavailable');
+    } finally {
+      tmdb.fetchFromTmdb = fetchFromTmdb;
+    }
+    const later = Date.now() + 2 * 60 * 1000;
+    mock.method(Date, 'now', () => later);
+    try {
+      assert.equal((await me.get('/api/recommendations')).body.status, 'personal');
+    } finally {
+      mock.restoreAll();
+    }
+  });
+
+  test('changing a verdict while picks are being made does not store old picks', async () => {
+    const me = await newUser(app);
+    await me.post('/api/ratings').send({ ...movie(603), rating: 5 });
+    const { fetchFromTmdb } = tmdb;
+    tmdb.clearCache();
+    let release;
+    let started;
+    const gate = new Promise((resolve) => { release = resolve; });
+    const waiting = new Promise((resolve) => { started = resolve; });
+    // Only the picks wait: saving a verdict needs nothing but the title itself
+    tmdb.fetchFromTmdb = async (path, params) => {
+      if (path !== '/movie/603') { started(); await gate; }
+      return fetchFromTmdb(path, params);
+    };
+    try {
+      const slow = me.get('/api/recommendations').then((r) => r.body);
+      await waiting;
+      await me.post('/api/ratings').send({ ...movie(603), rating: 1 }).expect(200);
+      release();
+      assert.equal((await slow).status, 'personal');
+    } finally {
+      tmdb.fetchFromTmdb = fetchFromTmdb;
+    }
+    assert.equal((await me.get('/api/recommendations')).body.status, 'avoiding');
   });
 
   test('disliked titles are not used as reasons', async () => {

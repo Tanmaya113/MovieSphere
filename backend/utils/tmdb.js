@@ -7,6 +7,7 @@
  * - Responses are cached, identical in-flight requests are shared, and an
  *   expired copy is served if TMDb is down.
  */
+const zlib = require('zlib');
 const Cache = require('./cache');
 const { env } = require('../config/env');
 const { HttpError, choose } = require('./http');
@@ -19,7 +20,10 @@ const MINUTE = 60 * 1000;
 const HOUR = 60 * MINUTE;
 const TIMEOUT_MS = 6000;
 
+// Compressed, because a single title or person can take 250 KB as objects.
 const cache = new Cache({ max: 3000 });
+const pack = (value) => zlib.deflateSync(JSON.stringify(value), { level: 3 });
+const unpack = (bytes) => JSON.parse(zlib.inflateSync(bytes));
 const inFlight = new Map();
 let preferredHost = 0;
 let hostCheck = null;
@@ -97,24 +101,25 @@ async function fetchFromTmdb(path, params) {
   throw new HttpError(502, 'The movie database is not responding. Try again in a moment.');
 }
 
-async function get(path, params = {}, ttl = 30 * MINUTE) {
+async function get(path, params = {}, ttl = 30 * MINUTE, trim = (body) => body) {
   const clean = Object.fromEntries(
     Object.entries(params).filter(([, v]) => v !== undefined && v !== null && v !== '')
   );
   const key = `${path}?${new URLSearchParams(clean)}`;
 
   const hit = cache.get(key);
-  if (hit?.fresh) return hit.value;
+  if (hit?.fresh) return unpack(hit.value);
   if (inFlight.has(key)) return inFlight.get(key);
 
   const promise = module.exports
     .fetchFromTmdb(path, clean)
     .then((body) => {
-      cache.set(key, body, ttl);
-      return body;
+      const kept = trim(body);
+      cache.set(key, pack(kept), ttl);
+      return kept;
     })
     .catch((error) => {
-      if (hit && error.status !== 404) return hit.value;
+      if (hit && error.status !== 404) return unpack(hit.value);
       throw error;
     })
     .finally(() => inFlight.delete(key));
@@ -142,6 +147,7 @@ function toCard(item, fallbackType) {
     overview: item.overview || '',
     voteAverage: item.vote_average || 0,
     voteCount: item.vote_count || 0,
+    language: item.original_language || null,
     genreIds: item.genre_ids || (item.genres || []).map((g) => g.id)
   };
 }
@@ -250,11 +256,36 @@ function toDetails(data, type, region) {
 
 const APPEND = 'credits,videos,recommendations,similar,watch/providers,external_ids';
 
+const CREW = ['Director', 'Screenplay', 'Writer', 'Story'];
+const UNUSED = ['images', 'production_countries', 'spoken_languages', 'last_episode_to_air', 'next_episode_to_air', 'belongs_to_collection'];
+
+/** Keeps only the parts of a title response that the site reads. */
+function trimTitle(data) {
+  const slim = { ...data };
+  for (const field of UNUSED) delete slim[field];
+  const best = pickTrailer(data.videos);
+  slim.videos = { results: (data.videos?.results || []).filter((v) => v.key === best?.key).slice(0, 1) };
+  slim.credits = {
+    cast: (data.credits?.cast || []).slice(0, 18).map(({ id, name, character, profile_path }) => ({ id, name, character, profile_path })),
+    crew: (data.credits?.crew || []).filter((c) => CREW.includes(c.job)).map(({ id, name, job }) => ({ id, name, job }))
+  };
+  if (data.release_dates) {
+    slim.release_dates = {
+      results: (data.release_dates.results || []).map((r) => ({
+        iso_3166_1: r.iso_3166_1,
+        release_dates: r.release_dates.filter((d) => d.certification).slice(0, 1).map((d) => ({ certification: d.certification }))
+      })).filter((r) => r.release_dates.length)
+    };
+  }
+  return slim;
+}
+
 const rawDetails = (type, id) =>
   get(
     `/${type}/${id}`,
     { append_to_response: `${APPEND},${type === 'movie' ? 'release_dates' : 'content_ratings'}` },
-    12 * HOUR
+    12 * HOUR,
+    trimTitle
   );
 
 async function details(type, id, region = 'US') {
@@ -264,6 +295,12 @@ async function details(type, id, region = 'US') {
 /** Card data for one title, reusing the cached details response. */
 async function card(type, id) {
   return toCard(await rawDetails(type, id), type);
+}
+
+/** A title's card together with TMDb's suggestions for it. */
+async function related(type, id) {
+  const raw = await rawDetails(type, id);
+  return { card: toCard(raw, type), recommendations: toCards(raw.recommendations?.results, type) };
 }
 
 /** Loads many cards with limited concurrency; titles that fail are dropped. */
@@ -297,7 +334,7 @@ async function discover(type, f = {}) {
   const sort = choose(SORTS, f.sort) ? f.sort : 'popular';
   // Averages and date sorts are dominated by titles nobody voted on unless a
   // minimum number of votes is required.
-  const minVotes = sort === 'rating' ? 300 : sort === 'popular' ? (f.minRating ? 50 : undefined) : 20;
+  const minVotes = f.minVotes ? f.minVotes : sort === 'rating' ? 300 : sort === 'popular' ? (f.minRating ? 50 : undefined) : 20;
   const params = {
     page: f.page,
     sort_by: SORTS[sort](type),
@@ -366,10 +403,9 @@ async function person(id) {
 module.exports = {
   fetchFromTmdb, // replaced by tests, so nothing there needs the network
   details,
-  rawDetails,
+  related,
   card,
   cards,
-  toCards,
   trending,
   list,
   genres,

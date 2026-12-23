@@ -1,5 +1,9 @@
 {
   "selected": "ease_300",
+  "served_shape": {
+    "neighbours": 80,
+    "scaled_per_film": true
+  },
   "movies_covered": 2803,
   "test": {
     "popularity": {
@@ -38,10 +42,22 @@
         "catalogue_recall_10": 0.3239
       }
     },
+    "served": {
+      "returning_users": {
+        "hit_rate_10": 0.52,
+        "ndcg_10": 0.3002,
+        "catalogue_recall_10": 0.147
+      },
+      "new_users_after_5_likes": {
+        "hit_rate_10": 0.7391,
+        "ndcg_10": 0.6054,
+        "catalogue_recall_10": 0.3152
+      }
+    },
     "_n": {
       "returning_users": 25,
       "new_users_after_5_likes": 46
     }
   },
-  "protocol": "temporal 80/10/10 split; models tuned on validation, reported on test"
+  "protocol": "temporal 80/10/10 split; models and served shape tuned on validation, reported on test. 'served' is the table the website loads; the website also blends TMDb suggestions, which are not measured here."
 }

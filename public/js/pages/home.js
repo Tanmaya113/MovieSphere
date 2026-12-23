@@ -2,7 +2,7 @@ import { html, mount, $, $$ } from '../lib/html.js';
 import { icon } from '../lib/icons.js';
 import { api } from '../lib/api.js';
 import { session, keyOf } from '../lib/session.js';
-import { setupPage, image, titleUrl, card, row, fillRow, score, playTrailer, toggleSaved, toastError, errorState } from '../lib/ui.js';
+import { setupPage, image, titleUrl, card, row, fillRow, score, playTrailer, toggleSaved, toast, toastError, errorState } from '../lib/ui.js';
 import { verdictFor } from '../lib/verdicts.js';
 
 const MOODS = [
@@ -35,7 +35,7 @@ function show(index) {
   const item = featured[index];
   const still = $('.stage-still', stage);
   const next = new Image();
-  next.src = image(item.backdropPath, innerWidth > 780 ? 'original' : 'w780');
+  next.src = image(item.backdropPath, innerWidth > 780 ? 'w1280' : 'w780');
   next.alt = '';
   if (still.childElementCount) next.className = 'entering';
   next.addEventListener('load', () => {
@@ -96,6 +96,9 @@ const because = (reason) => {
   return `You rated ${reason.title} ${verdictFor(rating).label}`;
 };
 
+const PERSONAL_ROWS = () => html`${row({ id: 'picks', title: 'Picked for you' })}${row({ id: 'watching', title: 'Carry on watching', href: '/watchlist.html?status=watching' })}`;
+if (localStorage.getItem('member')) mount('#personal', row({ id: 'picks', title: 'Picked for you' }));
+
 mount('#moods', MOODS.map((m) => html`<a class="mood" href="/browse.html?${m.query}">${icon(m.icon)}${m.label}</a>`));
 mount('#rows', html`
   ${row({ id: 'now', title: 'In cinemas now', href: '/browse.html?type=movie&sort=newest' })}
@@ -123,16 +126,53 @@ ready.then(async () => {
     return;
   }
 
-  mount('#personal', html`${row({ id: 'watching', title: 'Carry on watching', href: '/watchlist.html?status=watching' })}
-    ${row({ id: 'picks', title: 'Picked for you' })}`);
+  mount('#personal', PERSONAL_ROWS());
   fillRow('watching', api.watchlist.all().then((all) => all.filter((i) => i.status === 'watching')));
+  loadPicks();
+});
+
+const pickCard = (item) => html`<div class="pick-item" data-pick="${item.contentType}_${item.id}">${card(item, because(item.reason))}
+  <button class="link small" type="button" data-dismiss data-type="${item.contentType}" data-id="${item.id}" data-title="${item.title}"
+    aria-label="Not interested in ${item.title}">Not interested</button></div>`;
+
+async function loadPicks() {
+  const section = $('#picks');
+  if (!section) return;
   try {
-    const { personalized, recommendations } = await api.recommendations(20);
-    if (!personalized) {
-      mount('#picks', html`<div class="invite">
+    const { status, recommendations } = await api.recommendations(20);
+    if (status === 'new') {
+      mount(section, html`<div class="invite">
         <div><h2>What do you already love?</h2><p>Pick a few favourites and this space fills with films chosen for you.</p></div>
         <a class="btn btn-primary" href="/welcome.html">Choose favourites</a></div>`);
-    } else if (!recommendations.length) $('#picks').remove();
-    else mount($('#picks .scroller'), recommendations.map((r) => card(r, because(r.reason))));
-  } catch { $('#picks')?.remove(); }
+      return;
+    }
+    if (status === 'unavailable') {
+      mount($('.scroller', section), html`<p class="muted note">Your picks are taking a break because the film database isn’t answering. Try again in a minute.</p>`);
+      return;
+    }
+    if (status === 'avoiding') {
+      $('h2', section).textContent = 'Worth a try';
+      $('h2', section).insertAdjacentHTML('afterend', html`<p>Popular titles, avoiding what you didn’t like. <a class="link" href="/welcome.html">Add a few favourites</a> for closer matches.</p>`);
+    }
+    mount($('.scroller', section), recommendations.map(pickCard));
+  } catch { section.remove(); }
+}
+
+$('#personal').addEventListener('click', async (e) => {
+  const button = e.target.closest('[data-dismiss]');
+  if (!button) return;
+  const { type, id, title } = button.dataset;
+  const item = button.closest('.pick-item');
+  const next = item.nextElementSibling || item.previousElementSibling;
+  item.hidden = true;
+  $('[data-dismiss]', next || document)?.focus({ preventScroll: true });
+  try {
+    await api.dismiss(type, id);
+    toast(`You won’t see ${title} in your picks`, {
+      label: 'Undo',
+      run: async () => {
+        try { await api.undismiss(type, id); item.hidden = false; } catch (error) { toastError(error); }
+      }
+    });
+  } catch (error) { item.hidden = false; toastError(error); }
 });

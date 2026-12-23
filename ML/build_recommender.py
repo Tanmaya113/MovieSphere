@@ -41,7 +41,6 @@ OUT_METRICS = ROOT / "artifacts" / "item_model_metrics.json"
 
 LIKE_THRESHOLD = 3.5
 MIN_RATINGS = 4  # movies with fewer likes have no reliable neighbours
-TOP_NEIGHBOURS = 40
 K = 10
 SEED = 42
 
@@ -75,6 +74,20 @@ def ease_model(x, lam=250.0):
     weights = inverse / (-np.diag(inverse))
     np.fill_diagonal(weights, 0.0)
     return weights.astype(np.float32)
+
+
+def served_table(weights, neighbours, scaled):
+    """
+    What the website really uses: only the closest neighbours of each film,
+    positive weights only, optionally rescaled so each film's best is 1.
+    """
+    kept = np.zeros_like(weights)
+    for i, row in enumerate(weights):
+        order = np.argsort(-row)[:neighbours]
+        order = order[row[order] > 0]
+        if len(order):
+            kept[i, order] = row[order] / (row[order[0]] if scaled else 1.0)
+    return kept
 
 
 def evaluate(score_fn, history, targets, seen, n_items):
@@ -195,9 +208,38 @@ def main():
     best_ease = max((n for n in candidates if n.startswith("ease")), key=quality)
     winner = max((best_cos, best_ease), key=quality)
 
+    # The full matrix is far too big to ship, so choose the shipped shape on
+    # validation too, and report THAT on the test window.
+    def fit(x):
+        parameter = int(winner.split("_")[1])
+        return cosine_model(x, parameter) if winner.startswith("cosine") else ease_model(x, parameter)
+
+    def served(neighbours, scaled):
+        def build(x):
+            w = served_table(fit(x), neighbours, scaled)
+            return lambda row: row @ w
+
+        return build
+
+    shapes = {(n, scaled): served(n, scaled) for n in (40, 80) for scaled in (True, False)}
+    shape_val = run("val", {f"{n}_{'scaled' if z else 'raw'}": b for (n, z), b in shapes.items()})
+    for name, result in shape_val.items():
+        print(f"val  served {name:<10} {result}")
+
+    def recall(shape):
+        r = shape_val[f"{shape[0]}_{'scaled' if shape[1] else 'raw'}"]
+        return np.mean([r[g]["catalogue_recall_10"] for g in ("returning_users", "new_users_after_5_likes")])
+
+    top_neighbours, scaled = max(shapes, key=recall)
+
     test = run(
         "test",
-        {"popularity": popularity, best_cos: candidates[best_cos], best_ease: candidates[best_ease]},
+        {
+            "popularity": popularity,
+            best_cos: candidates[best_cos],
+            best_ease: candidates[best_ease],
+            "served": shapes[(top_neighbours, scaled)],
+        },
     )
     for name, result in test.items():
         print(f"test {name:<12} {result}")
@@ -205,26 +247,25 @@ def main():
 
     # Re-fit on everything for serving.
     x = like_matrix(data, n_users, n_items)
-    parameter = int(winner.split("_")[1])
-    weights = cosine_model(x, parameter) if winner.startswith("cosine") else ease_model(x, parameter)
+    weights = served_table(fit(x), top_neighbours, scaled)
+    largest = float(weights.max())
 
     neighbours = {}
     for i, movie in enumerate(keep):
-        order = np.argsort(-weights[i])[:TOP_NEIGHBOURS]
+        order = np.argsort(-weights[i])[:top_neighbours]
         row = [(to_tmdb[keep[j]], float(weights[i, j])) for j in order if weights[i, j] > 0]
         if not row:
             continue
-        top = row[0][1]
-        # Scaled per movie to 0-100 integers: small file, comparable seeds.
+        # Stored as integers from 1 to 1000 to keep the file small.
         flat = []
         for tmdb_id, w in row:
-            flat += [tmdb_id, max(1, round(100 * w / top))]
+            flat += [tmdb_id, max(1, round(1000 * w / largest))]
         neighbours[str(to_tmdb[movie])] = flat
 
     OUT_MODEL.parent.mkdir(parents=True, exist_ok=True)
     OUT_MODEL.write_text(
         json.dumps(
-            {"model": winner, "source": "MovieLens ml-latest-small", "movies": neighbours},
+            {"model": winner, "source": "MovieLens ml-latest-small", "scale": 1000, "movies": neighbours},
             separators=(",", ":"),
         )
     )
@@ -232,9 +273,10 @@ def main():
         json.dumps(
             {
                 "selected": winner,
+                "served_shape": {"neighbours": top_neighbours, "scaled_per_film": scaled},
                 "movies_covered": len(neighbours),
                 "test": test,
-                "protocol": "temporal 80/10/10 split; models tuned on validation, reported on test",
+                "protocol": "temporal 80/10/10 split; models and served shape tuned on validation, reported on test. 'served' is the table the website loads; the website also blends TMDb suggestions, which are not measured here.",
             },
             indent=2,
         )

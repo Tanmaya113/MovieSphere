@@ -60,10 +60,10 @@ router.post('/login', wrap(async (req, res) => {
 }));
 
 /** POST /api/auth/logout */
-router.post('/logout', (req, res) => {
-  endSession(res);
+router.post('/logout', wrap(async (req, res) => {
+  await endSession(req, res);
   res.json({ success: true });
-});
+}));
 
 /** GET /api/auth/me - `user` is null when signed out, which is not an error. */
 router.get('/me', optionalAuth, (req, res) => {

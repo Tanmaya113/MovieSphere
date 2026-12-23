@@ -38,6 +38,7 @@ function setupSettings(user) {
     <section class="panel"><h2>Account</h2><form class="form" id="accountForm">
       <p data-message role="alert" hidden></p>
       <div class="field"><label for="email">Email</label><input class="input" id="email" name="email" type="email" autocomplete="email" spellcheck="false" value="${user.email}"></div>
+      <div id="confirmEmail" hidden>${password('emailPassword', 'currentPassword', 'Your password, to change the email', 'current-password')}</div>
       <fieldset class="swatches"><legend>Avatar colour</legend>${COLOURS.map(([c, name]) => html`<label><input type="radio" name="avatar" value="${c}" aria-label="${name}" ${c === (user.avatar || COLOURS[0][0]) ? 'checked' : ''}><span style="--c:${c}"></span></label>`)}</fieldset>
       <button class="btn btn-primary">Save changes</button></form></section>
     <section class="panel"><h2>Password</h2><form class="form" id="passwordForm">
@@ -50,8 +51,16 @@ function setupSettings(user) {
     <section class="panel"><h2>Delete account</h2><p class="muted">Removes your account, watchlist, verdicts and reviews for good.</p><br>
       <button class="btn btn-danger" type="button" id="deleteAccount">Delete account</button></section>`);
 
-  setupForm($('#accountForm'), { email }, async (body) => {
-    await api.user.update(user.id, { email: body.email, avatar: body.avatar });
+  const changed = (value) => value.trim().toLowerCase() !== user.email;
+  $('#email').addEventListener('input', (e) => { $('#confirmEmail').hidden = !changed(e.target.value); });
+  setupForm($('#accountForm'), {
+    email,
+    currentPassword: (value, form) => (changed(form.elements.email.value) && !value ? 'Enter your password to change the email.' : '')
+  }, async (body) => {
+    body.email = body.email.trim().toLowerCase();
+    await api.user.update(user.id, { avatar: body.avatar, ...(changed(body.email) && { email: body.email, currentPassword: body.currentPassword }) });
+    $('#emailPassword').value = '';
+    $('#confirmEmail').hidden = true;
     Object.assign(user, { email: body.email, avatar: body.avatar });
     mount('#head', head(user));
     mount('.menu-btn', avatar(user));

@@ -25,7 +25,7 @@ const people = (list) => list.map((p, i) => html`${i ? ', ' : ''}<a class="link"
 /* ------------------------------------------------------------- layout --- */
 const hero = (t) => html`
   <section class="title-hero dark-zone">
-    <div class="stage-still">${t.backdropPath && html`<img src="${image(t.backdropPath, innerWidth > 780 ? 'original' : 'w780')}" alt="">`}</div>
+    <div class="stage-still">${t.backdropPath && html`<img src="${image(t.backdropPath, innerWidth > 780 ? 'w1280' : 'w780')}" alt="">`}</div>
     <div class="wrap title-layout">
       ${poster(t, 'w500')}
       <div class="title-info">
@@ -69,7 +69,7 @@ function whereToWatch(t) {
   const country = nameOf('region', region());
   const groups = t.providers
     ? [['Stream', t.providers.stream], ['Rent', t.providers.rent], ['Buy', t.providers.buy]].filter(([, l]) => l?.length) : [];
-  return html`<section><h2>Where to watch</h2>
+  return html`<section class="where"><h2>Where to watch</h2>
     ${groups.length ? groups.map(([label, list]) => html`<p class="muted small">${label}</p>
       <div class="providers">${list.slice(0, 6).map((p) => html`<img src="${image(p.logoPath, 'w92')}" alt="${p.name}" title="${p.name}" width="46" height="46" loading="lazy">`)}</div>`)
       : html`<p class="muted">Not streaming, renting or selling in ${country} right now.</p>`}
@@ -188,12 +188,15 @@ function setupForm(slot, existing, done) {
       if (existing) await api.reviews.update(existing.reviewId, text);
       else await api.reviews.create(type, id, text);
       toast(existing ? 'Review updated' : 'Review posted');
+      mount(slot, '');
       await loadReviews();
     } catch (error) { button.disabled = false; toastError(error); }
   });
 }
 
 function paintReviews() {
+  // Never throw away an edit in progress; it repaints when saved or cancelled.
+  if ($('#reviewList form')) return;
   const slot = $('#myReview');
   if (!session.user) {
     mount(slot, html`<p class="muted"><a class="link" href="${loginUrl()}">Log in</a> to write a review.</p>`);
@@ -216,7 +219,7 @@ async function loadReviews(more = false) {
     reviews.total = data.totalCount;
     paintReviews();
   } catch (error) {
-    if (more) toastError(error);
+    if (more || $('#reviewList form')) toastError(error);
     else errorState($('#reviewList'), error, () => loadReviews());
   }
 }
@@ -229,7 +232,7 @@ function setupReviews() {
     if (!item) return;
     const { review: reviewId } = item.dataset;
     if (e.target.closest('[data-edit]')) {
-      setupForm(item, [reviews.mine, ...reviews.list].find((r) => r?.reviewId === reviewId), paintReviews);
+      setupForm(item, [reviews.mine, ...reviews.list].find((r) => r?.reviewId === reviewId), () => { mount(item, ''); paintReviews(); });
       $('textarea', item).focus();
     }
     if (e.target.closest('[data-delete]')) {
@@ -285,5 +288,7 @@ async function load() {
   loadReviews();
 }
 
+// Keep room for the top of the page, so nothing jumps when it arrives.
+mount(main, html`<section class="title-hero dark-zone title-wait" aria-hidden="true"></section>`);
 await setupPage();
 load();

@@ -12,17 +12,17 @@ const { HttpError } = require('./utils/http');
 
 const PUBLIC_DIR = path.join(__dirname, '../public');
 
-const limiter = (limit, message) =>
+const limiter = (limit, message, enabled) =>
   rateLimit({
     windowMs: 15 * 60 * 1000,
     limit,
     standardHeaders: 'draft-7',
     legacyHeaders: false,
-    skip: () => env.isTest,
+    skip: () => !enabled,
     message: { success: false, message }
   });
 
-function createApp() {
+function createApp({ rateLimits = !env.isTest } = {}) {
   const app = express();
   app.disable('x-powered-by');
   // Hosts such as Render and Railway put one proxy in front of the app; this
@@ -61,8 +61,8 @@ function createApp() {
     res.json({ success: true, database: isDatabaseReady() ? 'connected' : 'unavailable' });
   });
 
-  app.use('/api', limiter(1500, 'Too many requests. Wait a few minutes and try again.'));
-  const credentialLimit = limiter(20, 'Too many attempts. Try again in 15 minutes.');
+  app.use('/api', limiter(1500, 'Too many requests. Wait a few minutes and try again.', rateLimits));
+  const credentialLimit = limiter(20, 'Too many attempts. Try again in 15 minutes.', rateLimits);
   for (const route of ['login', 'signup', 'forgot-password', 'reset-password']) {
     app.use(`/api/auth/${route}`, credentialLimit);
   }
@@ -96,7 +96,8 @@ function createApp() {
       message = Object.values(err.errors).map((e) => e.message).join('. ');
     } else if (err.code === 11000) {
       status = 409;
-      message = `That ${Object.keys(err.keyPattern || { entry: 1 })[0]} is already in use`;
+      const field = Object.keys(err.keyPattern || {})[0];
+      message = ['email', 'username'].includes(field) ? `That ${field} is already in use` : 'You already saved this. Reload the page to see it.';
     } else if (err.type === 'entity.parse.failed') {
       message = 'Request body is not valid JSON';
     }
