@@ -1,42 +1,28 @@
 const mongoose = require('mongoose');
 
+// Fail queries immediately while disconnected; without this every request
+// hangs for ten seconds before reporting that the database is down.
+mongoose.set('bufferCommands', false);
+
 /**
- * Connect to MongoDB database
- * Uses connection string from environment variables
+ * Connect to MongoDB. Resolves to false instead of throwing, because browsing
+ * and search work without a database.
  */
-const connectDatabase = async () => {
+async function connectDatabase(uri) {
+  mongoose.connection.on('error', (err) => console.error('MongoDB error:', err.message));
+  mongoose.connection.on('disconnected', () => console.warn('MongoDB disconnected'));
+
   try {
-    const conn = await mongoose.connect(process.env.MONGODB_URI, {
-      // Remove deprecated options (Mongoose 6+ has these as defaults)
-      // useNewUrlParser: true,
-      // useUnifiedTopology: true,
-    });
-
-    console.log(`✅ MongoDB Connected: ${conn.connection.host}`);
-    console.log(`📊 Database: ${conn.connection.name}`);
-
-    // Handle connection events
-    mongoose.connection.on('error', (err) => {
-      console.error('❌ MongoDB connection error:', err);
-    });
-
-    mongoose.connection.on('disconnected', () => {
-      console.log('⚠️  MongoDB disconnected');
-    });
-
-    // Graceful shutdown
-    process.on('SIGINT', async () => {
-      await mongoose.connection.close();
-      console.log('MongoDB connection closed due to app termination');
-      process.exit(0);
-    });
-
+    await mongoose.connect(uri, { serverSelectionTimeoutMS: 10000 });
+    console.log(`MongoDB connected (${mongoose.connection.name})`);
+    return true;
   } catch (error) {
-    console.error('❌ Error connecting to MongoDB:', error.message);
-    console.error('⚠️  Server will continue without database connection');
-    console.error('⚠️  Some features may not work properly');
-    // Don't exit the process, let the server continue
+    console.error('Could not connect to MongoDB:', error.message);
+    console.error('Browsing still works. Accounts, watchlists and reviews are unavailable.');
+    return false;
   }
-};
+}
 
-module.exports = connectDatabase;
+const isDatabaseReady = () => mongoose.connection.readyState === 1;
+
+module.exports = { connectDatabase, isDatabaseReady };

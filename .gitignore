@@ -1,5 +1,9 @@
-# Configuration files
-config.js
+node_modules/
+.env
+.env.*
+!.env.example
+*.log
+coverage/
 
 # IDE and editor files
 .vscode/
@@ -7,6 +11,10 @@ config.js
 *.swp
 *.swo
 
+# Python
+__pycache__/
+.ipynb_checkpoints/
+
 # OS generated files
 .DS_Store
-Thumbs.db 
+Thumbs.db

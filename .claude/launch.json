@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "moviesphere-demo",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["run", "demo", "--prefix", "backend"],
+      "port": 5055
+    }
+  ]
+}

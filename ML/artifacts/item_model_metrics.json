@@ -1,0 +1,47 @@
+{
+  "selected": "ease_300",
+  "movies_covered": 2803,
+  "test": {
+    "popularity": {
+      "returning_users": {
+        "hit_rate_10": 0.4,
+        "ndcg_10": 0.2263,
+        "catalogue_recall_10": 0.092
+      },
+      "new_users_after_5_likes": {
+        "hit_rate_10": 0.8043,
+        "ndcg_10": 0.5636,
+        "catalogue_recall_10": 0.2543
+      }
+    },
+    "cosine_5": {
+      "returning_users": {
+        "hit_rate_10": 0.52,
+        "ndcg_10": 0.3115,
+        "catalogue_recall_10": 0.1337
+      },
+      "new_users_after_5_likes": {
+        "hit_rate_10": 0.8913,
+        "ndcg_10": 0.669,
+        "catalogue_recall_10": 0.3152
+      }
+    },
+    "ease_300": {
+      "returning_users": {
+        "hit_rate_10": 0.56,
+        "ndcg_10": 0.3236,
+        "catalogue_recall_10": 0.121
+      },
+      "new_users_after_5_likes": {
+        "hit_rate_10": 0.8696,
+        "ndcg_10": 0.6856,
+        "catalogue_recall_10": 0.3239
+      }
+    },
+    "_n": {
+      "returning_users": 25,
+      "new_users_after_5_likes": 46
+    }
+  },
+  "protocol": "temporal 80/10/10 split; models tuned on validation, reported on test"
+}

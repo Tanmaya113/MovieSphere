@@ -23,6 +23,14 @@ const watchlistSchema = new mongoose.Schema({
     type: String,
     default: null
   },
+  status: {
+    type: String,
+    enum: ['planned', 'watching', 'watched'],
+    default: 'planned'
+  },
+  genreIds: { type: [Number], default: undefined },
+  year: Number,
+  voteAverage: Number,
   addedAt: {
     type: Date,
     default: Date.now
@@ -31,9 +39,6 @@ const watchlistSchema = new mongoose.Schema({
 
 // Compound unique index: One watchlist entry per user per content
 watchlistSchema.index({ userId: 1, contentId: 1, contentType: 1 }, { unique: true });
-
-// Index for fast user queries
-watchlistSchema.index({ userId: 1 });
 
 const Watchlist = mongoose.model('Watchlist', watchlistSchema);
 

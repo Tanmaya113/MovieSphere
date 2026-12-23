@@ -28,9 +28,15 @@ const userSchema = new mongoose.Schema({
     enum: ['user', 'admin'],
     default: 'user'
   },
+  // Profile colour as #rrggbb, or null for the default
   avatar: {
     type: String,
     default: null
+  },
+  // Raised on password change, which signs out every existing session
+  tokenVersion: {
+    type: Number,
+    default: 0
   },
   resetPasswordToken: {
     type: String,
@@ -44,25 +50,14 @@ const userSchema = new mongoose.Schema({
   timestamps: true // Automatically adds createdAt and updatedAt
 });
 
-// Indexes
-userSchema.index({ email: 1 }, { unique: true });
-userSchema.index({ username: 1 }, { unique: true });
+// email and username are indexed by `unique: true` above
 userSchema.index({ resetPasswordToken: 1 }, { sparse: true });
 
-// Hash password before saving
-userSchema.pre('save', async function(next) {
-  // Only hash the password if it has been modified (or is new)
-  if (!this.isModified('password')) {
-    return next();
-  }
-
-  try {
-    const salt = await bcrypt.genSalt(10);
-    this.password = await bcrypt.hash(this.password, salt);
-    next();
-  } catch (error) {
-    next(error);
-  }
+// Hash the password whenever it is set or changed
+userSchema.pre('save', async function () {
+  if (!this.isModified('password')) return;
+  this.password = await bcrypt.hash(this.password, 10);
+  if (!this.isNew) this.tokenVersion = (this.tokenVersion || 0) + 1;
 });
 
 // Method to compare password for login
@@ -73,6 +68,7 @@ userSchema.methods.comparePassword = async function(candidatePassword) {
 // Don't return password in JSON responses
 userSchema.methods.toJSON = function() {
   const user = this.toObject();
+  delete user.tokenVersion;
   delete user.password;
   delete user.resetPasswordToken;
   delete user.resetPasswordExpires;

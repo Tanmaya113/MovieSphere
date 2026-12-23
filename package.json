@@ -1,7 +1,13 @@
 {
-  "dependencies": {
-    "express": "^5.1.0",
-    "http-proxy": "^1.18.1",
-    "http-proxy-middleware": "^3.0.5"
-  }
+  "name": "moviesphere",
+  "private": true,
+  "description": "Shortcuts that run the scripts in backend/",
+  "scripts": {
+    "setup": "npm ci --prefix backend",
+    "start": "npm start --prefix backend",
+    "dev": "npm run dev --prefix backend",
+    "demo": "npm run demo --prefix backend",
+    "test": "npm test --prefix backend"
+  },
+  "engines": { "node": ">=20" }
 }

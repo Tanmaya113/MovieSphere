@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Choose your favourites - MovieSphere</title>
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#050b16" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#f3f7fb" media="(prefers-color-scheme: light)">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <script src="/js/theme.js"></script>
+  <link rel="preconnect" href="https://image.tmdb.org">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap">
+  <link rel="stylesheet" href="/css/styles.css">
+  <script type="module" src="/js/pages/welcome.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <main id="main" class="wrap page" tabindex="-1">
+    <div class="page-head"><h1>Which of these do you love?</h1>
+      <p class="muted">Pick at least three. Each one is saved with your top verdict, Masterpiece, and you can change that later.</p></div>
+    <div class="filters"><input class="input" type="search" id="find" placeholder="Search for a favourite…" aria-label="Search for a favourite" autocomplete="off"></div>
+    <div class="grid" id="options"></div>
+    <div id="none"></div>
+    <div class="dock"><span id="count" role="status">Pick 3 more</span>
+      <span class="actions"><a class="btn btn-ghost" href="/index.html">Skip</a><button class="btn btn-primary" type="button" id="done" disabled>Show my picks</button></span></div>
+  </main>
+</body>
+</html>

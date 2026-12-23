@@ -1,203 +1,23 @@
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>MovieSphere - Movie Details</title>
-    <link rel="stylesheet" href="/css/styles.css">
-    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>MovieSphere</title>
+  <meta name="description" content="Find what to watch next. Rate films and shows with four honest verdicts and get picks that explain themselves.">
+  <meta name="theme-color" content="#050b16" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#f3f7fb" media="(prefers-color-scheme: light)">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <script src="/js/theme.js"></script>
+  <link rel="preconnect" href="https://image.tmdb.org">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap">
+  <link rel="stylesheet" href="/css/styles.css">
+  <script type="module" src="/js/pages/title.js"></script>
 </head>
-
 <body>
-    <!-- Header -->
-    <header>
-        <div class="header-content">
-            <a href="/index.html" class="logo">
-                <img src="/media/img/MovieSphereLogo.png" alt="MovieSphere" class="logo-img">
-            </a>
-
-            <nav id="mainNav">
-                <!-- Navigation will be dynamically generated -->
-            </nav>
-
-            <div class="search-container">
-                <input type="text" class="search-bar" id="searchInput" placeholder="Search movies & TV shows...">
-                <span class="search-icon">🔍</span>
-                <div class="search-results" id="searchResults"></div>
-            </div>
-
-            <div id="userSection">
-                <!-- User menu or login buttons will be dynamically generated -->
-            </div>
-        </div>
-    </header>
-
-    <main>
-        <section class="movie-details-hero" id="movieDetailsHero">
-            <!-- Movie details hero will be loaded here -->
-            <div class="skeleton-hero skeleton">
-                <div class="skeleton-poster"></div>
-                <div class="skeleton-info">
-                    <div class="skeleton-title"></div>
-                    <div class="skeleton-meta"></div>
-                    <div class="skeleton-overview"></div>
-                    <div class="skeleton-buttons"></div>
-                </div>
-            </div>
-        </section>
-
-        <!-- Reviews Section -->
-        <section class="section" id="reviewsSection">
-            <div class="section-header">
-                <h3>💬 Reviews & Ratings</h3>
-            </div>
-
-            <!-- Write Review Form -->
-            <div class="review-form-container" id="reviewFormContainer">
-                <h4 style="color: var(--text-primary); margin-bottom: 20px; font-size: 20px;">Share Your Thoughts</h4>
-
-                <!-- Rating Selection -->
-                <div class="rating-selector">
-                    <div class="rating-option" data-rating="trash" onclick="selectRating('trash')">
-                        <div class="rating-icon">🗑️</div>
-                        <div class="rating-label">Trash</div>
-                        <div class="rating-desc">Waste of time</div>
-                    </div>
-                    <div class="rating-option" data-rating="mehhh" onclick="selectRating('mehhh')">
-                        <div class="rating-icon">😐</div>
-                        <div class="rating-label">Mehhh</div>
-                        <div class="rating-desc">Could be better</div>
-                    </div>
-                    <div class="rating-option" data-rating="viewable" onclick="selectRating('viewable')">
-                        <div class="rating-icon">👍</div>
-                        <div class="rating-label">Viewable</div>
-                        <div class="rating-desc">Worth watching</div>
-                    </div>
-                    <div class="rating-option" data-rating="masterpiece" onclick="selectRating('masterpiece')">
-                        <div class="rating-icon">🏆</div>
-                        <div class="rating-label">Masterpiece</div>
-                        <div class="rating-desc">Absolutely brilliant</div>
-                    </div>
-                </div>
-
-                <!-- Review Text -->
-                <div class="review-text-area">
-                    <textarea id="reviewText"
-                        placeholder="Share your detailed thoughts about this movie... What did you like or dislike? Would you recommend it?"
-                        maxlength="1000"></textarea>
-                    <div class="char-counter"><span id="charCount">0</span>/1000 characters</div>
-                </div>
-
-                <!-- Submit Button -->
-                <div class="review-actions">
-                    <button class="btn-submit-review" id="submitReviewBtn" onclick="submitReview()">
-                        <span>📝 Submit Review</span>
-                    </button>
-                    <button class="btn-cancel-review" id="cancelReviewBtn" onclick="cancelReview()"
-                        style="display:none;">
-                        Cancel
-                    </button>
-                </div>
-            </div>
-
-            <!-- Existing Reviews Display -->
-            <div class="reviews-list" id="reviewsList">
-                <div class="loading">Loading reviews...</div>
-            </div>
-        </section>
-
-        <section class="section">
-            <div class="section-header">
-                <h3>Cast</h3>
-            </div>
-            <div class="content-grid" id="castGrid">
-                <!-- Cast will be loaded here -->
-                <div class="skeleton-card skeleton">
-                    <div class="skeleton-poster"></div>
-                    <div class="skeleton-info">
-                        <div class="skeleton-title"></div>
-                        <div class="skeleton-meta"></div>
-                    </div>
-                </div>
-                <div class="skeleton-card skeleton">
-                    <div class="skeleton-poster"></div>
-                    <div class="skeleton-info">
-                        <div class="skeleton-title"></div>
-                        <div class="skeleton-meta"></div>
-                    </div>
-                </div>
-                <div class="skeleton-card skeleton">
-                    <div class="skeleton-poster"></div>
-                    <div class="skeleton-info">
-                        <div class="skeleton-title"></div>
-                        <div class="skeleton-meta"></div>
-                    </div>
-                </div>
-                <div class="skeleton-card skeleton">
-                    <div class="skeleton-poster"></div>
-                    <div class="skeleton-info">
-                        <div class="skeleton-title"></div>
-                        <div class="skeleton-meta"></div>
-                    </div>
-                </div>
-            </div>
-        </section>
-
-        <section class="section">
-            <div class="section-header">
-                <h3>Similar Movies</h3>
-            </div>
-            <div class="content-grid" id="similarMoviesGrid">
-                <!-- Similar movies will be loaded here -->
-                <div class="skeleton-card skeleton">
-                    <div class="skeleton-poster"></div>
-                    <div class="skeleton-info">
-                        <div class="skeleton-title"></div>
-                        <div class="skeleton-meta"></div>
-                    </div>
-                </div>
-                <div class="skeleton-card skeleton">
-                    <div class="skeleton-poster"></div>
-                    <div class="skeleton-info">
-                        <div class="skeleton-title"></div>
-                        <div class="skeleton-meta"></div>
-                    </div>
-                </div>
-                <div class="skeleton-card skeleton">
-                    <div class="skeleton-poster"></div>
-                    <div class="skeleton-info">
-                        <div class="skeleton-title"></div>
-                        <div class="skeleton-meta"></div>
-                    </div>
-                </div>
-                <div class="skeleton-card skeleton">
-                    <div class="skeleton-poster"></div>
-                    <div class="skeleton-info">
-                        <div class="skeleton-title"></div>
-                        <div class="skeleton-meta"></div>
-                    </div>
-                </div>
-            </div>
-        </section>
-    </main>
-
-    <footer
-        style="padding: 2.5rem; background: #1a1a1a; text-align: center; font-size: 1rem; border-top: 3px solid #9f7aea; color: rgba(255,255,255,0.7); margin-top: 3rem;">
-        <p> 2025 MovieSphere - Your Personalized Cinema</p>
-        <p style="margin-top: 10px;">Made with by Tanmaya Raghuwanshi</p>
-        <p style="margin-top: 15px;">
-            <a href="https://github.com/Tanmaya113" target="_blank"
-                style="color: #667eea; margin: 0 10px; font-size: 1.5rem; text-decoration: none;">GitHub</a>
-            <a href="https://www.linkedin.com/in/tanmayaraghuwanshi" target="_blank"
-                style="color: #667eea; margin: 0 10px; font-size: 1.5rem; text-decoration: none;">LinkedIn</a>
-        </p>
-    </footer>
-
-    <script src="/js/api.js"></script>
-    <script src="/js/auth.js"></script>
-    <script src="/js/main.js"></script>
-    <script src="/js/movie-details.js"></script>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <main id="main" tabindex="-1"><div id="title" aria-live="off"><div class="title-hero dark-zone" style="min-height:75dvh"></div></div></main>
 </body>
-
 </html>

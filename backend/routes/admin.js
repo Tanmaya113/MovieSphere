@@ -3,724 +3,232 @@ const User = require('../models/User');
 const Review = require('../models/Review');
 const Watchlist = require('../models/Watchlist');
 const Rating = require('../models/Rating');
-const auth = require('../middleware/auth');
+const tmdb = require('../utils/tmdb');
+const { invalidate } = require('../utils/recommendations');
+const { auth } = require('../middleware/auth');
 const adminCheck = require('../middleware/admin');
+const { choose, HttpError, wrap, objectId, pageNumber, containsRegex } = require('../utils/http');
 
 const router = express.Router();
+router.use(auth, adminCheck);
 
-// All routes require authentication AND admin role
-router.use(auth);
-router.use(adminCheck);
+const PAGE_SIZE = 20;
 
-/**
- * @route   GET /api/admin/stats
- * @desc    Get dashboard statistics
- * @access  Admin
- */
-router.get('/stats', async (req, res) => {
-  try {
-    const totalUsers = await User.countDocuments();
-    const totalReviews = await Review.countDocuments();
-    const flaggedReviews = await Review.countDocuments({ isModerated: true });
-    const activeAdmins = await User.countDocuments({ role: 'admin' });
+/** Counts and sends one page of `Model`; `present` maps documents to JSON. */
+async function sendPage(req, res, Model, { query, sort, key, populate, present }) {
+  const page = pageNumber(req.query.page);
+  const find = Model.find(query).sort(sort).skip((page - 1) * PAGE_SIZE).limit(PAGE_SIZE);
+  if (populate) find.populate(...populate);
+  const [docs, totalCount] = await Promise.all([find.lean(), Model.countDocuments(query)]);
+  res.json({
+    success: true,
+    [key]: await present(docs),
+    totalCount,
+    page,
+    totalPages: Math.ceil(totalCount / PAGE_SIZE)
+  });
+}
 
-    res.json({
-      success: true,
-      stats: {
-        totalUsers,
-        totalReviews,
-        flaggedReviews,
-        activeAdmins
-      }
-    });
+const idsOfUsersMatching = async (search) =>
+  (await User.find({ username: containsRegex(search) }).select('_id').limit(500).lean()).map((u) => u._id);
 
-  } catch (error) {
-    console.error('Get admin stats error:', error);
-    res.status(500).json({
-      success: false,
-      message: 'Error fetching statistics'
-    });
-  }
-});
+async function titlesFor(docs) {
+  const cards = await tmdb.cards(docs);
+  return docs.map((d, i) => d.title || cards[i]?.title || `${d.contentType} ${d.contentId}`);
+}
 
-/**
- * @route   GET /api/admin/users
- * @desc    Get all users with pagination and filtering
- * @access  Admin
- */
-router.get('/users', async (req, res) => {
-  try {
-    const { search, filter = 'all', sort = 'newest', page = 1 } = req.query;
-
-    const limit = 20;
-    const skip = (parseInt(page) - 1) * limit;
-
-    // Build query
-    let query = {};
-
-    // Search filter
-    if (search) {
-      query.$or = [
-        { username: { $regex: search, $options: 'i' } },
-        { email: { $regex: search, $options: 'i' } }
-      ];
-    }
-
-    // Role filter
-    if (filter === 'admins') {
-      query.role = 'admin';
-    } else if (filter === 'users') {
-      query.role = 'user';
-    }
-
-    // Sort options
-    let sortOption = { createdAt: -1 }; // Default: newest first
-    if (sort === 'oldest') {
-      sortOption = { createdAt: 1 };
-    } else if (sort === 'username') {
-      sortOption = { username: 1 };
-    }
-
-    // Get total count
-    const totalCount = await User.countDocuments(query);
-
-    // Fetch users
-    const users = await User.find(query)
-      .select('-password')
-      .sort(sortOption)
-      .skip(skip)
-      .limit(limit)
-      .lean();
-
-    // Get stats for each user
-    const usersWithStats = await Promise.all(
-      users.map(async (user) => {
-        const watchlistCount = await Watchlist.countDocuments({ userId: user._id });
-        const ratingsCount = await Rating.countDocuments({ userId: user._id });
-        const reviewsCount = await Review.countDocuments({ userId: user._id });
-
-        return {
-          id: user._id,
-          username: user.username,
-          email: user.email,
-          role: user.role,
-          avatar: user.avatar,
-          createdAt: user.createdAt,
-          watchlistCount,
-          ratingsCount,
-          reviewsCount
-        };
-      })
-    );
-
-    res.json({
-      success: true,
-      users: usersWithStats,
-      totalCount,
-      page: parseInt(page),
-      totalPages: Math.ceil(totalCount / limit)
-    });
-
-  } catch (error) {
-    console.error('Get users error:', error);
-    res.status(500).json({
-      success: false,
-      message: 'Error fetching users'
-    });
-  }
-});
-
-/**
- * @route   PUT /api/admin/users/:userId/role
- * @desc    Change user role (make admin or revoke admin)
- * @access  Admin
- */
-router.put('/users/:userId/role', async (req, res) => {
-  try {
-    const { userId } = req.params;
-    const { role } = req.body;
-
-    // Validation
-    if (!['user', 'admin'].includes(role)) {
-      return res.status(400).json({
-        success: false,
-        message: 'Role must be "user" or "admin"'
-      });
-    }
-
-    // Prevent admins from demoting themselves
-    if (userId === req.user._id.toString() && role === 'user') {
-      return res.status(400).json({
-        success: false,
-        message: 'You cannot revoke your own admin privileges'
-      });
-    }
-
-    const user = await User.findById(userId);
-
-    if (!user) {
-      return res.status(404).json({
-        success: false,
-        message: 'User not found'
-      });
-    }
-
-    user.role = role;
-    await user.save();
-
-    res.json({
-      success: true,
-      message: role === 'admin' ? 'User promoted to admin' : 'Admin privileges revoked',
-      user: {
-        id: user._id,
-        username: user.username,
-        email: user.email,
-        role: user.role
-      }
-    });
-
-  } catch (error) {
-    console.error('Change user role error:', error);
-    res.status(500).json({
-      success: false,
-      message: 'Error changing user role'
-    });
-  }
-});
-
-/**
- * @route   DELETE /api/admin/users/:userId
- * @desc    Delete user and all their data
- * @access  Admin
- */
-router.delete('/users/:userId', async (req, res) => {
-  try {
-    const { userId } = req.params;
-
-    // Prevent admins from deleting themselves
-    if (userId === req.user._id.toString()) {
-      return res.status(400).json({
-        success: false,
-        message: 'You cannot delete your own account'
-      });
-    }
-
-    const user = await User.findById(userId);
-
-    if (!user) {
-      return res.status(404).json({
-        success: false,
-        message: 'User not found'
-      });
-    }
-
-    // Delete all user data
+/** GET /api/admin/stats */
+router.get('/stats', wrap(async (req, res) => {
+  const since = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
+  const [totalUsers, newUsers, activeAdmins, totalReviews, flaggedReviews, totalRatings, totalWatchlistItems] =
     await Promise.all([
-      User.findByIdAndDelete(userId),
-      Watchlist.deleteMany({ userId }),
-      Rating.deleteMany({ userId }),
-      Review.deleteMany({ userId })
+      User.countDocuments(),
+      User.countDocuments({ createdAt: { $gte: since } }),
+      User.countDocuments({ role: 'admin' }),
+      Review.countDocuments(),
+      Review.countDocuments({ isModerated: true }),
+      Rating.countDocuments(),
+      Watchlist.countDocuments()
     ]);
+  res.json({
+    success: true,
+    stats: { totalUsers, newUsers, activeAdmins, totalReviews, flaggedReviews, totalRatings, totalWatchlistItems }
+  });
+}));
 
-    res.json({
-      success: true,
-      message: 'User and all associated data deleted successfully'
-    });
+/** GET /api/admin/activity?days=30 - daily sign-ups, ratings and reviews */
+router.get('/activity', wrap(async (req, res) => {
+  const days = Math.min(Math.max(parseInt(req.query.days, 10) || 30, 7), 90);
+  const start = new Date();
+  start.setUTCHours(0, 0, 0, 0);
+  start.setUTCDate(start.getUTCDate() - (days - 1));
 
-  } catch (error) {
-    console.error('Delete user error:', error);
-    res.status(500).json({
-      success: false,
-      message: 'Error deleting user'
-    });
-  }
-});
+  const perDay = async (Model) => {
+    const rows = await Model.aggregate([
+      { $match: { createdAt: { $gte: start } } },
+      { $group: { _id: { $dateToString: { date: '$createdAt', format: '%Y-%m-%d' } }, count: { $sum: 1 } } }
+    ]);
+    return new Map(rows.map((r) => [r._id, r.count]));
+  };
+  const [users, ratings, reviews] = await Promise.all([User, Rating, Review].map(perDay));
 
-/**
- * @route   GET /api/admin/reviews
- * @desc    Get all reviews with filtering
- * @access  Admin
- */
-router.get('/reviews', async (req, res) => {
-  try {
-    const { search, filter = 'all', sort = 'newest', page = 1 } = req.query;
+  res.json({
+    success: true,
+    activity: Array.from({ length: days }, (_, i) => {
+      const date = new Date(start.getTime() + i * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+      return { date, users: users.get(date) || 0, ratings: ratings.get(date) || 0, reviews: reviews.get(date) || 0 };
+    })
+  });
+}));
 
-    const limit = 20;
-    const skip = (parseInt(page) - 1) * limit;
+/** GET /api/admin/top-content?metric=watchlist|ratings|reviews */
+router.get('/top-content', wrap(async (req, res) => {
+  const Model = choose({ watchlist: Watchlist, ratings: Rating, reviews: Review }, req.query.metric || 'watchlist');
+  if (!Model) throw new HttpError(400, 'Metric must be watchlist, ratings or reviews');
+  const rows = await Model.aggregate([
+    { $group: { _id: { id: '$contentId', type: '$contentType' }, count: { $sum: 1 } } },
+    { $sort: { count: -1, '_id.id': 1 } },
+    { $limit: 8 }
+  ]);
+  const items = rows.map((r) => ({ contentId: r._id.id, contentType: r._id.type, count: r.count }));
+  const titles = await titlesFor(items);
+  res.json({ success: true, topContent: items.map((item, i) => ({ ...item, title: titles[i] })) });
+}));
 
-    // Build query
-    let query = {};
+/** GET /api/admin/users */
+router.get('/users', wrap(async (req, res) => {
+  const { search, filter, sort } = req.query;
+  const query = {};
+  if (search) query.$or = [{ username: containsRegex(search) }, { email: containsRegex(search) }];
+  if (filter === 'admins') query.role = 'admin';
+  if (filter === 'users') query.role = 'user';
 
-    // Status filter
-    if (filter === 'active') {
-      query.isModerated = false;
-    } else if (filter === 'flagged') {
-      query.isModerated = true;
-    }
-
-    // Sort options
-    let sortOption = { createdAt: -1 }; // Default: newest first
-    if (sort === 'oldest') {
-      sortOption = { createdAt: 1 };
-    }
-
-    // Get total count
-    const totalCount = await Review.countDocuments(query);
-
-    // Fetch reviews with user data
-    let reviews = await Review.find(query)
-      .populate('userId', 'username avatar')
-      .sort(sortOption)
-      .skip(skip)
-      .limit(limit)
-      .lean();
-
-    // If searching, filter by username or content
-    if (search) {
-      reviews = reviews.filter(review => {
-        const username = review.userId?.username || '';
-        const reviewText = review.reviewText || '';
-        const searchLower = search.toLowerCase();
-        return (
-          username.toLowerCase().includes(searchLower) ||
-          reviewText.toLowerCase().includes(searchLower)
-        );
-      });
-    }
-
-    // Get ratings for sorting if needed
-    if (sort === 'highest' || sort === 'lowest') {
-      const userIds = reviews.map(r => r.userId._id);
-      const contentMap = {};
-
-      reviews.forEach(r => {
-        contentMap[`${r.userId._id}_${r.contentId}_${r.contentType}`] = true;
-      });
-
-      const ratings = await Rating.find({
-        userId: { $in: userIds }
-      }).lean();
-
-      const ratingMap = {};
-      ratings.forEach(r => {
-        const key = `${r.userId}_${r.contentId}_${r.contentType}`;
-        ratingMap[key] = r.rating;
-      });
-
-      reviews = reviews.map(review => ({
-        ...review,
-        rating: ratingMap[`${review.userId._id}_${review.contentId}_${review.contentType}`] || null
+  await sendPage(req, res, User, {
+    query,
+    sort: choose({ oldest: { createdAt: 1 }, username: { username: 1 } }, sort) || { createdAt: -1 },
+    key: 'users',
+    present: async (users) => {
+      const ids = users.map((u) => u._id);
+      const countsIn = async (Model) => {
+        const rows = await Model.aggregate([
+          { $match: { userId: { $in: ids } } },
+          { $group: { _id: '$userId', count: { $sum: 1 } } }
+        ]);
+        return new Map(rows.map((r) => [String(r._id), r.count]));
+      };
+      const [watchlist, ratings, reviews] = await Promise.all([Watchlist, Rating, Review].map(countsIn));
+      return users.map((u) => ({
+        id: u._id,
+        username: u.username,
+        email: u.email,
+        role: u.role,
+        avatar: u.avatar,
+        createdAt: u.createdAt,
+        watchlistCount: watchlist.get(String(u._id)) || 0,
+        ratingsCount: ratings.get(String(u._id)) || 0,
+        reviewsCount: reviews.get(String(u._id)) || 0
       }));
-
-      if (sort === 'highest') {
-        reviews.sort((a, b) => (b.rating || 0) - (a.rating || 0));
-      } else if (sort === 'lowest') {
-        reviews.sort((a, b) => (a.rating || 0) - (b.rating || 0));
-      }
     }
+  });
+}));
 
-    // Format reviews for response
-    const formattedReviews = reviews.map(review => ({
-      reviewId: review._id,
-      username: review.userId?.username || 'Unknown',
-      avatar: review.userId?.avatar,
-      contentId: review.contentId,
-      contentType: review.contentType,
-      reviewText: review.reviewText,
-      reviewExcerpt: review.reviewText.substring(0, 100) + (review.reviewText.length > 100 ? '...' : ''),
-      rating: review.rating || null,
-      createdAt: review.createdAt,
-      isModerated: review.isModerated
-    }));
+/** PUT /api/admin/users/:userId/role */
+router.put('/users/:userId/role', wrap(async (req, res) => {
+  const userId = objectId(req.params.userId, 'user id');
+  const { role } = req.body;
+  if (!['user', 'admin'].includes(role)) throw new HttpError(400, 'Role must be "user" or "admin"');
+  if (userId === req.user.id && role === 'user') throw new HttpError(400, 'You cannot remove your own admin access');
 
-    res.json({
-      success: true,
-      reviews: formattedReviews,
-      totalCount,
-      page: parseInt(page),
-      totalPages: Math.ceil(totalCount / limit)
-    });
+  const user = await User.findByIdAndUpdate(userId, { role }, { returnDocument: 'after' });
+  if (!user) throw new HttpError(404, 'User not found');
+  res.json({ success: true, user: { id: user._id, username: user.username, role: user.role } });
+}));
 
-  } catch (error) {
-    console.error('Get all reviews error:', error);
-    res.status(500).json({
-      success: false,
-      message: 'Error fetching reviews'
-    });
-  }
-});
+/** DELETE /api/admin/users/:userId - removes the user and all their data */
+router.delete('/users/:userId', wrap(async (req, res) => {
+  const userId = objectId(req.params.userId, 'user id');
+  if (userId === req.user.id) throw new HttpError(400, 'Delete your own account from your profile');
+  const user = await User.findById(userId);
+  if (!user) throw new HttpError(404, 'User not found');
+  if (user.role === 'admin') throw new HttpError(400, 'Remove admin access before deleting this user');
 
-/**
- * @route   PUT /api/admin/reviews/:reviewId/moderate
- * @desc    Flag or unflag review
- * @access  Admin
- */
-router.put('/reviews/:reviewId/moderate', async (req, res) => {
-  try {
-    const { reviewId } = req.params;
-    const { isModerated } = req.body;
+  await Promise.all([Watchlist, Rating, Review].map((Model) => Model.deleteMany({ userId })));
+  await user.deleteOne();
+  invalidate(userId);
+  res.json({ success: true });
+}));
 
-    if (typeof isModerated !== 'boolean') {
-      return res.status(400).json({
-        success: false,
-        message: 'Please provide isModerated as boolean'
-      });
+/** GET /api/admin/reviews */
+router.get('/reviews', wrap(async (req, res) => {
+  const { search, filter, sort } = req.query;
+  const query = {};
+  if (filter === 'active') query.isModerated = { $ne: true };
+  if (filter === 'flagged') query.isModerated = true;
+  if (search) query.$or = [{ reviewText: containsRegex(search) }, { userId: { $in: await idsOfUsersMatching(search) } }];
+
+  await sendPage(req, res, Review, {
+    query,
+    sort: { createdAt: sort === 'oldest' ? 1 : -1 },
+    key: 'reviews',
+    populate: ['userId', 'username'],
+    present: async (reviews) => {
+      const titles = await titlesFor(reviews);
+      return reviews.map((r, i) => ({
+        reviewId: r._id,
+        username: r.userId?.username || 'Deleted user',
+        contentId: r.contentId,
+        contentType: r.contentType,
+        title: titles[i],
+        reviewText: r.reviewText,
+        createdAt: r.createdAt,
+        isModerated: r.isModerated
+      }));
     }
+  });
+}));
 
-    const review = await Review.findById(reviewId);
+/** PUT /api/admin/reviews/:reviewId/moderate */
+router.put('/reviews/:reviewId/moderate', wrap(async (req, res) => {
+  const { isModerated } = req.body;
+  if (typeof isModerated !== 'boolean') throw new HttpError(400, 'isModerated must be true or false');
+  const review = await Review.findByIdAndUpdate(objectId(req.params.reviewId, 'review id'), { isModerated }, { timestamps: false });
+  if (!review) throw new HttpError(404, 'Review not found');
+  res.json({ success: true, isModerated });
+}));
 
-    if (!review) {
-      return res.status(404).json({
-        success: false,
-        message: 'Review not found'
-      });
+/** GET /api/admin/ratings */
+router.get('/ratings', wrap(async (req, res) => {
+  const { search, filter, sort } = req.query;
+  const query = {};
+  if (['movie', 'tv'].includes(filter)) query.contentType = filter;
+  if (search) query.$or = [{ title: containsRegex(search) }, { userId: { $in: await idsOfUsersMatching(search) } }];
+
+  await sendPage(req, res, Rating, {
+    query,
+    sort: choose({ oldest: { createdAt: 1 }, highest: { rating: -1, _id: 1 }, lowest: { rating: 1, _id: 1 } }, sort) || { createdAt: -1 },
+    key: 'ratings',
+    populate: ['userId', 'username'],
+    present: async (ratings) => {
+      const titles = await titlesFor(ratings);
+      return ratings.map((r, i) => ({
+        ratingId: r._id,
+        username: r.userId?.username || 'Deleted user',
+        contentId: r.contentId,
+        contentType: r.contentType,
+        title: titles[i],
+        rating: r.rating,
+        createdAt: r.createdAt
+      }));
     }
+  });
+}));
 
-    review.isModerated = isModerated;
-    await review.save();
-
-    res.json({
-      success: true,
-      message: isModerated ? 'Review flagged' : 'Review unflagged',
-      review: {
-        reviewId: review._id,
-        isModerated: review.isModerated
-      }
-    });
-
-  } catch (error) {
-    console.error('Moderate review error:', error);
-    res.status(500).json({
-      success: false,
-      message: 'Error moderating review'
-    });
-  }
-});
-
-/**
- * @route   GET /api/admin/analytics/user-growth
- * @desc    Get user growth data
- * @access  Admin
- */
-router.get('/analytics/user-growth', async (req, res) => {
-  try {
-    const { range = '30' } = req.query; // 7, 30, 90, or 'all'
-
-    let startDate;
-    if (range === 'all') {
-      startDate = new Date(0); // Beginning of time
-    } else {
-      const days = parseInt(range);
-      startDate = new Date();
-      startDate.setDate(startDate.getDate() - days);
-    }
-
-    const users = await User.find({
-      createdAt: { $gte: startDate }
-    }).select('createdAt').lean();
-
-    // Group by date
-    const growthData = {};
-    users.forEach(user => {
-      const date = user.createdAt.toISOString().split('T')[0];
-      growthData[date] = (growthData[date] || 0) + 1;
-    });
-
-    // Convert to array and sort
-    const growthArray = Object.entries(growthData)
-      .map(([date, count]) => ({ date, count }))
-      .sort((a, b) => new Date(a.date) - new Date(b.date));
-
-    res.json({
-      success: true,
-      data: growthArray
-    });
-
-  } catch (error) {
-    console.error('Get user growth error:', error);
-    res.status(500).json({
-      success: false,
-      message: 'Error fetching user growth data'
-    });
-  }
-});
-
-/**
- * @route   GET /api/admin/analytics/top-content
- * @desc    Get top content by metric
- * @access  Admin
- */
-router.get('/analytics/top-content', async (req, res) => {
-  try {
-    const { metric = 'watchlist' } = req.query; // watchlist, ratings, reviews
-
-    let aggregation;
-
-    if (metric === 'watchlist') {
-      aggregation = await Watchlist.aggregate([
-        {
-          $group: {
-            _id: { contentId: '$contentId', contentType: '$contentType', title: '$title' },
-            count: { $sum: 1 }
-          }
-        },
-        { $sort: { count: -1 } },
-        { $limit: 20 }
-      ]);
-    } else if (metric === 'ratings') {
-      aggregation = await Rating.aggregate([
-        {
-          $group: {
-            _id: { contentId: '$contentId', contentType: '$contentType' },
-            count: { $sum: 1 }
-          }
-        },
-        { $sort: { count: -1 } },
-        { $limit: 20 }
-      ]);
-    } else if (metric === 'reviews') {
-      aggregation = await Review.aggregate([
-        {
-          $group: {
-            _id: { contentId: '$contentId', contentType: '$contentType' },
-            count: { $sum: 1 }
-          }
-        },
-        { $sort: { count: -1 } },
-        { $limit: 20 }
-      ]);
-    } else {
-      return res.status(400).json({
-        success: false,
-        message: 'Invalid metric. Use: watchlist, ratings, or reviews'
-      });
-    }
-
-    const topContent = aggregation.map(item => ({
-      contentId: item._id.contentId,
-      contentType: item._id.contentType,
-      title: item._id.title || 'Unknown',
-      count: item.count
-    }));
-
-    res.json({
-      success: true,
-      topContent
-    });
-
-  } catch (error) {
-    console.error('Get top content error:', error);
-    res.status(500).json({
-      success: false,
-      message: 'Error fetching top content'
-    });
-  }
-});
-
-/**
- * @route   GET /api/admin/ratings
- * @desc    Get all ratings with filtering
- * @access  Admin
- */
-router.get('/ratings', async (req, res) => {
-  try {
-    const { search, filter = 'all', sort = 'newest', page = 1 } = req.query;
-
-    const limit = 20;
-    const skip = (parseInt(page) - 1) * limit;
-
-    // Build query
-    let query = {};
-
-    // Filter by content type
-    if (filter === 'movie') {
-      query.contentType = 'movie';
-    } else if (filter === 'tv') {
-      query.contentType = 'tv';
-    }
-
-    // Sort options
-    let sortOption = { createdAt: -1 }; // Default: newest first
-    if (sort === 'oldest') {
-      sortOption = { createdAt: 1 };
-    } else if (sort === 'highest') {
-      sortOption = { rating: -1 };
-    } else if (sort === 'lowest') {
-      sortOption = { rating: 1 };
-    }
-
-    // Get total count
-    const totalCount = await Rating.countDocuments(query);
-
-    // Fetch ratings with user data
-    let ratings = await Rating.find(query)
-      .populate('userId', 'username avatar')
-      .sort(sortOption)
-      .skip(skip)
-      .limit(limit)
-      .lean();
-
-    // If searching, filter by username
-    if (search) {
-      ratings = ratings.filter(rating => {
-        const username = rating.userId?.username || '';
-        return username.toLowerCase().includes(search.toLowerCase());
-      });
-    }
-
-    // Format ratings for response
-    const formattedRatings = ratings.map(rating => ({
-      ratingId: rating._id,
-      username: rating.userId?.username || 'Unknown',
-      userId: rating.userId?._id,
-      contentId: rating.contentId,
-      contentType: rating.contentType,
-      rating: rating.rating,
-      createdAt: rating.createdAt
-    }));
-
-    res.json({
-      success: true,
-      ratings: formattedRatings,
-      totalCount,
-      page: parseInt(page),
-      totalPages: Math.ceil(totalCount / limit)
-    });
-
-  } catch (error) {
-    console.error('Get all ratings error:', error);
-    res.status(500).json({
-      success: false,
-      message: 'Error fetching ratings'
-    });
-  }
-});
-
-/**
- * @route   DELETE /api/admin/ratings/:ratingId
- * @desc    Delete a rating
- * @access  Admin
- */
-router.delete('/ratings/:ratingId', async (req, res) => {
-  try {
-    const { ratingId } = req.params;
-
-    const rating = await Rating.findById(ratingId);
-
-    if (!rating) {
-      return res.status(404).json({
-        success: false,
-        message: 'Rating not found'
-      });
-    }
-
-    await rating.deleteOne();
-
-    res.json({
-      success: true,
-      message: 'Rating deleted successfully'
-    });
-
-  } catch (error) {
-    console.error('Delete rating error:', error);
-    res.status(500).json({
-      success: false,
-      message: 'Error deleting rating'
-    });
-  }
-});
-
-/**
- * @route   DELETE /api/admin/ratings/content/:contentType/:contentId
- * @desc    Delete all ratings for specific content
- * @access  Admin
- */
-router.delete('/ratings/content/:contentType/:contentId', async (req, res) => {
-  try {
-    const { contentType, contentId } = req.params;
-
-    if (!['movie', 'tv'].includes(contentType)) {
-      return res.status(400).json({
-        success: false,
-        message: 'Invalid content type'
-      });
-    }
-
-    const result = await Rating.deleteMany({
-      contentId: parseInt(contentId),
-      contentType
-    });
-
-    res.json({
-      success: true,
-      message: `${result.deletedCount} rating(s) deleted successfully`,
-      deletedCount: result.deletedCount
-    });
-
-  } catch (error) {
-    console.error('Delete content ratings error:', error);
-    res.status(500).json({
-      success: false,
-      message: 'Error deleting ratings'
-    });
-  }
-});
-
-/**
- * @route   GET /api/admin/analytics/user-stats
- * @desc    Get user activity statistics
- * @access  Admin
- */
-router.get('/analytics/user-stats', async (req, res) => {
-  try {
-    const totalUsers = await User.countDocuments();
-    const totalWatchlistItems = await Watchlist.countDocuments();
-    const totalRatings = await Rating.countDocuments();
-    const totalReviews = await Review.countDocuments();
-
-    const avgWatchlistPerUser = totalUsers > 0 ? (totalWatchlistItems / totalUsers).toFixed(2) : 0;
-    const avgRatingsPerUser = totalUsers > 0 ? (totalRatings / totalUsers).toFixed(2) : 0;
-    const avgReviewsPerUser = totalUsers > 0 ? (totalReviews / totalUsers).toFixed(2) : 0;
-
-    // Get most active users
-    const activeUsers = await Promise.all([
-      Watchlist.aggregate([
-        { $group: { _id: '$userId', count: { $sum: 1 } } },
-        { $sort: { count: -1 } },
-        { $limit: 10 }
-      ]),
-      Rating.aggregate([
-        { $group: { _id: '$userId', count: { $sum: 1 } } },
-        { $sort: { count: -1 } },
-        { $limit: 10 }
-      ]),
-      Review.aggregate([
-        { $group: { _id: '$userId', count: { $sum: 1 } } },
-        { $sort: { count: -1 } },
-        { $limit: 10 }
-      ])
-    ]);
-
-    res.json({
-      success: true,
-      stats: {
-        totalUsers,
-        avgWatchlistPerUser: parseFloat(avgWatchlistPerUser),
-        avgRatingsPerUser: parseFloat(avgRatingsPerUser),
-        avgReviewsPerUser: parseFloat(avgReviewsPerUser),
-        totalWatchlistItems,
-        totalRatings,
-        totalReviews
-      }
-    });
-
-  } catch (error) {
-    console.error('Get user stats error:', error);
-    res.status(500).json({
-      success: false,
-      message: 'Error fetching user statistics'
-    });
-  }
-});
+/** DELETE /api/admin/ratings/:ratingId */
+router.delete('/ratings/:ratingId', wrap(async (req, res) => {
+  const rating = await Rating.findByIdAndDelete(objectId(req.params.ratingId, 'rating id'));
+  if (!rating) throw new HttpError(404, 'Rating not found');
+  invalidate(rating.userId);
+  res.json({ success: true });
+}));
 
 module.exports = router;
