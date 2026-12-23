@@ -51,6 +51,53 @@ describe('accounts', () => {
     assert.equal(codes.at(-1), 429);
   });
 
+  test('an account needs an 18+ confirmation and consent, each given explicitly', async () => {
+    const body = { username: 'careful one', email: 'careful@example.com', password: 'correct-horse' };
+    for (const extra of [{}, { adult: true }, { consent: true }, { adult: 'true', consent: 'true' }]) {
+      await request(app).post('/api/auth/signup').send({ ...body, ...extra }).expect(400);
+    }
+    await request(app).post('/api/auth/signup').send({ ...body, adult: true, consent: true }).expect(201);
+    const { consent } = await mongoose.model('User').findOne({ email: body.email });
+    assert.ok(consent.version && Date.now() - consent.at < 60000);
+  });
+
+  test('members from before the privacy notice can agree to it', async () => {
+    const me = await newUser(app);
+    await mongoose.model('User').updateOne({ _id: me.user.id }, { $unset: { consent: 1 } });
+    const agreed = async () => (await me.get('/api/auth/me')).body.user.agreed;
+    assert.equal(await agreed(), false);
+    await me.put(`/api/users/${me.user.id}/consent`).send({ consent: true }).expect(400);
+    await me.put(`/api/users/${me.user.id}/consent`).send({ consent: true, adult: true }).expect(200);
+    assert.equal(await agreed(), true);
+  });
+
+  test('the data download has everything of yours, nothing secret and nobody else’s', async () => {
+    const [me, other] = [await newUser(app), await newUser(app)];
+    await me.post('/api/ratings').send({ ...movie(603), rating: 5 });
+    await me.post('/api/watchlist').send(movie(604));
+    await me.post('/api/reviews').send({ ...movie(603), reviewText: 'My own words about it.' });
+    await me.put('/api/recommendations/dismissed/movie/605');
+    await other.post('/api/reviews').send({ ...movie(603), reviewText: 'Somebody else wrote this.' });
+    const res = await me.get(`/api/users/${me.user.id}/export`).expect(200);
+    assert.match(res.headers['content-disposition'], /attachment/);
+    const { account, ...lists } = res.body;
+    assert.equal(account.email, me.user.email);
+    assert.ok(account.consent.version);
+    for (const key of ['watchlist', 'verdicts', 'reviews', 'notInterested']) assert.equal(lists[key].length, 1, key);
+    assert.doesNotMatch(JSON.stringify(res.body), /password|token|Somebody else/i);
+    await other.get(`/api/users/${me.user.id}/export`).expect(403);
+    await request(app).get(`/api/users/${me.user.id}/export`).expect(401);
+  });
+
+  test('policy pages exist and carry the version people agree to', async () => {
+    const { NOTICE_VERSION } = require('../config/policy');
+    for (const name of ['privacy', 'privacy-hi', 'data-rights', 'terms']) {
+      const { text } = await request(app).get(`/${name}.html`).expect(200);
+      if (name.startsWith('privacy')) assert.ok(text.includes(`datetime="${NOTICE_VERSION}"`), name);
+    }
+    await request(app).get('/api/contact').expect(200);
+  });
+
   test('never returns password data', async () => {
     const me = await newUser(app);
     assert.doesNotMatch(JSON.stringify((await me.get('/api/auth/me')).body), /password|token/i);

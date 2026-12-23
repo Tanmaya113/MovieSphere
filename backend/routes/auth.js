@@ -4,6 +4,7 @@ const User = require('../models/User');
 const { auth, optionalAuth, startSession, endSession } = require('../middleware/auth');
 const { sendPasswordResetEmail } = require('../utils/email');
 const { env } = require('../config/env');
+const { NOTICE_VERSION } = require('../config/policy');
 const { HttpError, wrap, text } = require('../utils/http');
 
 const router = express.Router();
@@ -18,8 +19,11 @@ const publicUser = (user) => ({
   email: user.email,
   role: user.role,
   avatar: user.avatar,
-  createdAt: user.createdAt
+  createdAt: user.createdAt,
+  agreed: user.consent?.version === NOTICE_VERSION // to the current privacy notice
 });
+
+const consentNow = () => ({ version: NOTICE_VERSION, at: new Date() });
 
 const hashToken = (token) => crypto.createHash('sha256').update(token).digest('hex');
 
@@ -37,11 +41,14 @@ router.post('/signup', wrap(async (req, res) => {
   }
   const email = emailAddress(req.body.email);
   const password = text(req.body.password, 'Password', PASSWORD);
+  // Exactly true, so a missing or pre-filled value never counts as agreement
+  if (req.body.adult !== true) throw new HttpError(400, 'Accounts are for people aged 18 or over who accept the terms');
+  if (req.body.consent !== true) throw new HttpError(400, 'Agree to the privacy notice to create an account');
 
   if (await User.exists({ email })) throw new HttpError(409, 'That email already has an account');
   if (await User.exists({ username })) throw new HttpError(409, 'That username is taken');
 
-  const user = await User.create({ username, email, password });
+  const user = await User.create({ username, email, password, consent: consentNow() });
   startSession(res, user);
   res.status(201).json({ success: true, user: publicUser(user) });
 }));
@@ -107,4 +114,4 @@ router.post('/reset-password', wrap(async (req, res) => {
   res.json({ success: true, message: 'Password changed. You can log in now.' });
 }));
 
-module.exports = { router, publicUser, emailAddress, PASSWORD, auth };
+module.exports = { router, publicUser, consentNow, emailAddress, PASSWORD, auth };

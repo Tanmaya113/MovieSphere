@@ -3,7 +3,7 @@ import { api } from '../lib/api.js';
 import { image } from '../lib/ui.js';
 import { logoMark } from '../lib/icons.js';
 import { loadSession, session } from '../lib/session.js';
-import { setupForm, showMessage, required, email, newPassword, matches } from '../lib/forms.js';
+import { setupForm, showMessage, required, email, newPassword, matches, ticked } from '../lib/forms.js';
 
 const params = new URLSearchParams(location.search);
 
@@ -25,9 +25,11 @@ const PAGES = {
   signup: () => setupForm(form, {
     username: (v) => (/^[\p{L}\p{N} ._-]{3,30}$/u.test(v.trim()) ? '' : 'Use 3 to 30 letters, numbers, spaces, dots, dashes or underscores.'),
     email,
-    password: newPassword
+    password: newPassword,
+    adult: ticked('Accounts are for people aged 18 or over who accept the terms.'),
+    consent: ticked('Tick this if you agree. You can browse without an account.')
   }, async (body) => {
-    await api.auth.signup(body);
+    await api.auth.signup({ ...body, adult: body.adult === 'yes', consent: body.consent === 'yes' });
     location.replace('/welcome.html');
   }),
   forgot: () => setupForm(form, { email }, async (body) => {

@@ -8,6 +8,10 @@ if (problems.length) {
   process.exit(1);
 }
 
+if (!env.contactEmail) {
+  console.warn('CONTACT_EMAIL is not set: the privacy pages have no address for questions and grievances, which the DPDP Act requires.');
+}
+
 connectDatabase(env.mongoUri);
 
 const server = require('./app')().listen(env.port, () => {

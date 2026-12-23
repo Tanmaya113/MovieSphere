@@ -61,6 +61,10 @@ function createApp({ rateLimits = !env.isTest } = {}) {
     res.json({ success: true, database: isDatabaseReady() ? 'connected' : 'unavailable' });
   });
 
+  app.get('/api/contact', (req, res) => {
+    res.json({ success: true, email: env.contactEmail });
+  });
+
   app.use('/api', limiter(1500, 'Too many requests. Wait a few minutes and try again.', rateLimits));
   const credentialLimit = limiter(20, 'Too many attempts. Try again in 15 minutes.', rateLimits);
   for (const route of ['login', 'signup', 'forgot-password', 'reset-password']) {

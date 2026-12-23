@@ -111,6 +111,12 @@ python ML/build_recommender.py
 
 Passwords are hashed with bcrypt and sessions use HTTP-only cookies that stop working on logout or a password change. Changing the email needs the password. All user text is escaped, a strict content security policy blocks inline scripts, input is validated on the server, and login routes are rate limited.
 
+### Privacy
+
+The site has a privacy notice in English and Hindi, a page on data rights and terms of use, written for India’s Digital Personal Data Protection Act, 2023. Sign-up records consent and an 18+ confirmation, existing members are asked to agree, and anyone can download or delete their data from their profile.
+
+Set `CONTACT_EMAIL` in `backend/.env` before going live; the policy pages show it for data requests and grievances. When the notice changes, update its date and `backend/config/policy.js` together.
+
 ## Tests
 
 ```bash

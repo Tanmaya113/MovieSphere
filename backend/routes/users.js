@@ -9,8 +9,9 @@ const tmdb = require('../utils/tmdb');
 const { backfill } = require('../utils/snapshots');
 const { invalidate } = require('../utils/recommendations');
 const { auth, startSession, endSession } = require('../middleware/auth');
-const { publicUser, emailAddress, PASSWORD } = require('./auth');
+const { publicUser, consentNow, emailAddress, PASSWORD } = require('./auth');
 const { HttpError, wrap, text } = require('../utils/http');
+const { env } = require('../config/env');
 
 const router = express.Router();
 
@@ -51,6 +52,38 @@ router.put('/:userId', wrap(async (req, res) => {
   }
   await user.save();
   res.json({ success: true, user: publicUser(user) });
+}));
+
+/** PUT /api/users/:userId/consent - an existing member agrees to the current privacy notice */
+router.put('/:userId/consent', wrap(async (req, res) => {
+  if (req.body.consent !== true || req.body.adult !== true) {
+    throw new HttpError(400, 'Confirm that you are 18 or over and agree to the privacy notice');
+  }
+  req.user.consent = consentNow();
+  await req.user.save();
+  res.json({ success: true, user: publicUser(req.user) });
+}));
+
+/** GET /api/users/:userId/export - everything held about you, as a file */
+router.get('/:userId/export', wrap(async (req, res) => {
+  const mine = { userId: req.user._id };
+  const entries = (Model) => Model.find(mine).select('-_id -userId -__v').lean();
+  const [watchlist, verdicts, reviews, notInterested] = await Promise.all([Watchlist, Rating, Review, Dismissal].map(entries));
+  const { username, email, role, avatar, createdAt, updatedAt, consent } = req.user.toJSON();
+  res.set({
+    'Cache-Control': 'no-store',
+    'Content-Type': 'application/json; charset=utf-8',
+    'Content-Disposition': 'attachment; filename="moviesphere-data.json"'
+  });
+  res.send(JSON.stringify({
+    about: `Your MovieSphere data. Purposes and recipients: ${env.frontendUrl}/privacy.html`,
+    exportedAt: new Date(),
+    account: { username, email, role, avatar, createdAt, updatedAt, consent: consent || null },
+    watchlist,
+    verdicts,
+    reviews,
+    notInterested
+  }, null, 2));
 }));
 
 /** PUT /api/users/:userId/password */

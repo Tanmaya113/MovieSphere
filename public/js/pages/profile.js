@@ -48,7 +48,9 @@ function setupSettings(user) {
       ${password('newPassword', 'newPassword', 'New password', 'new-password')}
       ${password('confirm', 'confirm', 'New password again', 'new-password')}
       <button class="btn btn-primary">Change password</button></form></section>
-    <section class="panel"><h2>Delete account</h2><p class="muted">Removes your account, watchlist, verdicts and reviews for good.</p><br>
+    <section class="panel" id="data"><h2>Your data</h2><p class="muted">Get a copy of everything MovieSphere holds about you, or see <a class="link" href="/data-rights.html">your other rights</a>.</p><br>
+      <a class="btn btn-ghost" href="${api.user.exportUrl(user.id)}" download="moviesphere-data.json">Download my data</a></section>
+    <section class="panel"><h2>Delete account</h2><p class="muted">Withdraws your consent and removes your account, watchlist, verdicts and reviews for good.</p><br>
       <button class="btn btn-danger" type="button" id="deleteAccount">Delete account</button></section>`);
 
   const changed = (value) => value.trim().toLowerCase() !== user.email;
@@ -95,5 +97,7 @@ try {
   await requireUser();
   mount('#head', head(session.user));
   setupSettings(session.user);
-  loadStats(session.user);
+  await loadStats(session.user);
+  // Last, because the stats above push the settings down
+  if (location.hash === '#data') $('#data').scrollIntoView({ behavior: 'instant' });
 } catch (error) { errorState($('#stats'), error, () => location.reload()); }

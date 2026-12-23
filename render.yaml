@@ -1,0 +1,26 @@
+# Render Blueprint: one free web service runs the site, the API and the
+# recommendations. The model is precomputed into backend/data/similar-movies.json,
+# so no Python service is needed.
+services:
+  - type: web
+    name: moviesphere
+    runtime: node
+    plan: free
+    region: singapore
+    buildCommand: npm ci --omit=dev --prefix backend
+    startCommand: node backend/server.js
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: NODE_VERSION
+        value: "22"
+      - key: JWT_SECRET
+        generateValue: true
+      # Render asks for these when the Blueprint is first created
+      - key: MONGODB_URI
+        sync: false
+      - key: TMDB_API_KEY
+        sync: false
+      - key: CONTACT_EMAIL
+        sync: false

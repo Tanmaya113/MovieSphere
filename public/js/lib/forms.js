@@ -32,7 +32,7 @@ function setFieldError(input, message) {
  */
 export function setupForm(form, rules, submit) {
   const check = (name) => {
-    const message = rules[name](form.elements[name].value, form);
+    const message = rules[name](form.elements[name].value, form, form.elements[name]);
     setFieldError(form.elements[name], message);
     return !message;
   };
@@ -64,4 +64,5 @@ export function setupForm(form, rules, submit) {
 export const required = (message) => (value) => (value.trim() ? '' : message);
 export const email = (value) => (/^\S+@\S+\.\S+$/.test(value.trim()) ? '' : 'Enter an email address like name@example.com.');
 export const newPassword = (value) => (value.length >= 8 ? '' : 'Use at least 8 characters.');
+export const ticked = (message) => (value, form, input) => (input.checked ? '' : message);
 export const matches = (other) => (value, form) => (value === form.elements[other].value ? '' : 'The two passwords don’t match.');

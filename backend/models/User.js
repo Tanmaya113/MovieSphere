@@ -33,6 +33,11 @@ const userSchema = new mongoose.Schema({
     type: String,
     default: null
   },
+  // Proof of agreement to the privacy notice; missing for members who joined before it
+  consent: {
+    version: String,
+    at: Date
+  },
   // Raised on password change, which signs out every existing session
   tokenVersion: {
     type: Number,

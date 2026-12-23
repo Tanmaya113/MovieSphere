@@ -338,6 +338,25 @@ function toggleTheme(button) {
   button.setAttribute('aria-label', `Switch to ${theme === 'light' ? 'dark' : 'light'} theme`);
 }
 
+/** Members who joined before the current privacy notice are asked to agree to it. */
+function askConsent() {
+  const bar = document.createElement('section');
+  bar.className = 'notice-bar';
+  bar.setAttribute('aria-label', 'Privacy notice');
+  mount(bar, html`<div class="wrap">
+    <p>We have a new <a class="link" href="/privacy.html">privacy notice</a> (<a class="link" href="/privacy-hi.html" lang="hi">हिन्दी</a>). It covers how we use your email, username, lists, verdicts and reviews. If you’d rather not agree, you can <a class="link" href="/profile.html#data">download your data and delete your account</a>.</p>
+    <button class="btn btn-small btn-primary" type="button">I’m 18 or over and I agree</button></div>`);
+  $('button', bar).addEventListener('click', async (e) => {
+    e.target.disabled = true;
+    try {
+      session.user.agreed = (await api.user.agree(session.user.id)).agreed;
+      bar.remove();
+      toast('Thanks, your choice is saved');
+    } catch (error) { e.target.disabled = false; toastError(error); }
+  });
+  $('.site-footer').before(bar);
+}
+
 /** Draws the header and footer, then loads the session. */
 export async function setupPage() {
   const header = document.createElement('header');
@@ -360,7 +379,7 @@ export async function setupPage() {
   footer.className = 'site-footer';
   mount(footer, html`<div class="wrap">
     <p>Made by Tanmaya Raghuwanshi. Film data from <a class="link" href="https://www.themoviedb.org">TMDb</a>, streaming info from JustWatch. This product uses the TMDb API but is not endorsed or certified by TMDb.</p>
-    <nav aria-label="Links"><a href="https://github.com/Tanmaya113" rel="noopener">GitHub</a><a href="https://www.linkedin.com/in/tanmayaraghuwanshi" rel="noopener">LinkedIn</a></nav>
+    <nav aria-label="Links"><a href="/privacy.html">Privacy</a><a href="/data-rights.html">Your data rights</a><a href="/terms.html">Terms</a><a href="https://github.com/Tanmaya113" rel="noopener">GitHub</a><a href="https://www.linkedin.com/in/tanmayaraghuwanshi" rel="noopener">LinkedIn</a></nav>
   </div>`);
   const tabbar = document.createElement('nav');
   tabbar.className = 'tabbar';
@@ -394,5 +413,6 @@ export async function setupPage() {
 
   await loadSession();
   setupMenu(mount($('#account', header), accountMenu()));
+  if (session.user && !session.user.agreed) askConsent();
   return session;
 }

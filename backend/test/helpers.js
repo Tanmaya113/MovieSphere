@@ -55,7 +55,7 @@ let counter = 0;
 async function newUser(app, { admin = false } = {}) {
   const agent = request.agent(app);
   const name = `user${++counter}`;
-  const credentials = { username: name, email: `${name}@example.com`, password: 'correct-horse' };
+  const credentials = { username: name, email: `${name}@example.com`, password: 'correct-horse', adult: true, consent: true };
   const res = await agent.post('/api/auth/signup').send(credentials).expect(201);
   if (admin) await mongoose.model('User').updateOne({ _id: res.body.user.id }, { role: 'admin' });
   return Object.assign(agent, { user: res.body.user, credentials });

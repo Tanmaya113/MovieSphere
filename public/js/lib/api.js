@@ -40,6 +40,7 @@ export const region = () =>
   'US';
 
 export const api = {
+  contact: () => call('/contact').then((d) => d.email),
   catalogue: {
     trending: (type = 'all', window = 'week') => call(`/tmdb/trending/${type}/${window}`),
     list: (type, name, page) => call(`/tmdb/list/${type}/${name}${query({ page })}`),
@@ -61,6 +62,8 @@ export const api = {
     stats: (id) => call(`/users/${id}/stats`).then((d) => d.stats),
     update: (id, body) => put(`/users/${id}`, body),
     password: (id, body) => put(`/users/${id}/password`, body),
+    agree: (id) => put(`/users/${id}/consent`, { adult: true, consent: true }).then((d) => d.user),
+    exportUrl: (id) => `/api/users/${id}/export`,
     remove: (id, password) => del(`/users/${id}`, { password })
   },
   watchlist: {

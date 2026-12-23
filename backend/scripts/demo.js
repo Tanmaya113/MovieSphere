@@ -9,11 +9,13 @@ process.env.PORT = process.env.DEMO_PORT || '5055';
 process.env.FRONTEND_URL = `http://localhost:${process.env.PORT}`;
 process.env.JWT_SECRET = require('crypto').randomBytes(32).toString('hex');
 process.env.MONGODB_URI = 'in-memory';
+process.env.CONTACT_EMAIL = process.env.CONTACT_EMAIL || 'privacy@example.com';
 
 const { MongoMemoryServer } = require('mongodb-memory-server');
 const { env } = require('../config/env');
 const { connectDatabase } = require('../config/database');
 const tmdb = require('../utils/tmdb');
+const { NOTICE_VERSION } = require('../config/policy');
 const { toSnapshot } = require('../utils/snapshots');
 
 const PASSWORD = 'demo-password';
@@ -49,7 +51,10 @@ const REVIEWS = [
   for (const name of Object.keys(TASTE)) {
     users[name] = await User.create({
       username: name, email: `${name.toLowerCase()}@example.com`, password: PASSWORD,
-      role: name === 'admin' ? 'admin' : 'user', createdAt: ago(3 + 5 * i++)
+      role: name === 'admin' ? 'admin' : 'user',
+      // The admin joined before the notice existed, so the demo shows how that looks
+      ...(name !== 'admin' && { consent: { version: NOTICE_VERSION, at: ago(1) } }),
+      createdAt: ago(3 + 5 * i++)
     });
   }
 
