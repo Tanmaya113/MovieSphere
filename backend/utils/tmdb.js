@@ -19,6 +19,7 @@ const HOSTS = env.tmdb.baseUrl
 const MINUTE = 60 * 1000;
 const HOUR = 60 * MINUTE;
 const TIMEOUT_MS = 6000;
+const REFUSED_RETRY_MS = 400;
 
 // Compressed, because a single title or person can take 250 KB as objects.
 const cache = new Cache({ max: 3000 });
@@ -80,24 +81,37 @@ async function fetchFromTmdb(path, params) {
   await chooseHost();
   let lastError;
   const start = preferredHost;
-  for (let i = 0; i < HOSTS.length; i++) {
-    const index = (start + i) % HOSTS.length;
-    try {
-      const { status, body } = await requestWithCredentials(HOSTS[index], path, params);
-      if (status === 404) throw new HttpError(404, 'Title not found');
-      if (status === 401) {
-        console.error('TMDb rejected the configured credentials. Check TMDB_API_KEY.');
-        throw new HttpError(502, 'The movie database rejected our credentials');
+  let order = HOSTS.map((_, i) => (start + i) % HOSTS.length);
+
+  // TMDb now and then refuses a valid key for a moment, so a refusal moves on to
+  // the next host, and the hosts that refused are asked once more before giving up.
+  for (let attempt = 0; attempt < 2 && order.length; attempt++) {
+    if (attempt > 0) await new Promise((resolve) => setTimeout(resolve, REFUSED_RETRY_MS));
+    const refused = [];
+    for (const index of order) {
+      try {
+        const { status, body } = await requestWithCredentials(HOSTS[index], path, params);
+        if (status === 404) throw new HttpError(404, 'Title not found');
+        if (status === 401) {
+          refused.push(index);
+          continue;
+        }
+        if (status < 200 || status >= 300 || !body) throw new Error(`TMDb responded with ${status}`);
+        preferredHost = index;
+        return body;
+      } catch (error) {
+        if (error instanceof HttpError) throw error;
+        lastError = error;
       }
-      if (status < 200 || status >= 300 || !body) throw new Error(`TMDb responded with ${status}`);
-      preferredHost = index;
-      return body;
-    } catch (error) {
-      if (error instanceof HttpError) throw error;
-      lastError = error;
     }
+    order = refused;
   }
-  console.error(`TMDb unreachable for ${path}:`, lastError?.cause?.code || lastError?.message);
+
+  if (order.length) {
+    console.error(`TMDb rejected the configured credentials for ${path}. If this keeps happening, check TMDB_API_KEY.`);
+  } else {
+    console.error(`TMDb unreachable for ${path}:`, lastError?.cause?.code || lastError?.message);
+  }
   throw new HttpError(502, 'The movie database is not responding. Try again in a moment.');
 }
 
