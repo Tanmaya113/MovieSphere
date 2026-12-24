@@ -2,7 +2,7 @@
 
 > A deep learning–based movie recommendation model built with PyTorch, trained on the MovieLens ml-latest-small dataset.
 
-🌐 **Live Site:** [www.tanmaya.tech](https://www.tanmaya.tech)
+🌐 **Live Site:** [moviesphere-5o8k.onrender.com](https://moviesphere-5o8k.onrender.com)
 
 ---
 
