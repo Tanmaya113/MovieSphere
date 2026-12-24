@@ -2,6 +2,8 @@
 
 Find what to watch next. Browse films and shows, keep a watchlist, give one of four plain verdicts, and get picks that tell you why they were chosen.
 
+**Live site:** https://moviesphere-5o8k.onrender.com (free hosting, so the first load can take up to a minute)
+
 ![Home page with a trending film](docs/home.jpg)
 
 | Picks with reasons | Title page |
